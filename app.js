@@ -8,7 +8,7 @@
 
 const PASS_RATE = 80;
 const MAX_STAGES = 5; // 단어 수에 따라 2~5단계로 자동 조절 (≤5어:2 · 6~9어:3 · 10~13어:4 · ≥14어:5)
-const DATA_VERSION = 1;
+const DATA_VERSION = 2;
 const STORE_KEY = 'nursespeak_v1';
 
 /* =========================================================================
@@ -445,6 +445,7 @@ const DEFAULT_STORE = () => ({
   v: 1,
   profile: 'Seongje', // Seongje | Gaeun | custom
   customName: '',
+  theme: 'auto', // auto | light | dark
   settings: { timer: false, rate: 1.0, autoSpeak: true, koGuide: true },
   progress: {},  // no -> {best, attempts, lastMatch, wrong, fav, ts}
   scenario: {},  // id -> {done, reached, ts}
@@ -482,6 +483,7 @@ function loadStore() {
     const obj = JSON.parse(raw);
     base.profile = obj.profile || base.profile;
     base.customName = typeof obj.customName === 'string' ? obj.customName : '';
+    base.theme = (obj.theme === 'light' || obj.theme === 'dark') ? obj.theme : 'auto';
     base.settings = Object.assign(base.settings, obj.settings || {});
     base.progress = (obj.progress && typeof obj.progress === 'object') ? obj.progress : {};
     base.scenario = (obj.scenario && typeof obj.scenario === 'object') ? obj.scenario : {};
@@ -541,6 +543,23 @@ function registerDrillAttempt(no, stage, passed, ratio, mode) {
   recordAttempt(no, stage, passed, ratio, mode, { complete });
   d.results.push({ no, stage, ratio, pass: passed, rep: stage === finalStage ? (d.reps || 0) : null, complete });
   return { target, reps: d.reps || 0, complete: complete, finalStage };
+}
+
+/* ---------- 테마 (라이트 / 다크 / 시스템 자동) ---------- */
+function effectiveTheme() {
+  const pref = store.theme || 'auto';
+  if (pref === 'light' || pref === 'dark') return pref;
+  try {
+    return (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+  } catch (e) { return 'light'; }
+}
+function isDark() { return effectiveTheme() === 'dark'; }
+function applyTheme() {
+  if (typeof document === 'undefined') return;
+  const t = effectiveTheme();
+  document.documentElement.dataset.theme = t;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', t === 'dark' ? '#0f1419' : '#0f766e');
 }
 
 /* ---------- profile name substitution ---------- */
@@ -1161,9 +1180,11 @@ function rpNextTurn() {
    ========================================================================= */
 function render() {
   if (typeof document === 'undefined') return;
+  applyTheme();
   const app = document.getElementById('app');
   if (!app) return;
   const tab = state.tab;
+  const dark = isDark();
   app.innerHTML = `
     <header class="topbar">
       <div class="brand">
@@ -1173,11 +1194,14 @@ function render() {
           <div class="brand-sub">간호사 영어 스피킹 드릴</div>
         </div>
       </div>
-      <button class="profile-chip" data-action="open-settings" aria-label="프로필 설정">
-        <span class="avatar">${esc(profileLabel().slice(0, 1).toUpperCase())}</span>
-        <span class="profile-name">${esc(profileLabel())}</span>
-        <span class="caret">▾</span>
-      </button>
+      <div class="topbar-right">
+        <button class="theme-btn" data-action="toggle-theme" aria-label="${dark ? '라이트 모드로 전환' : '다크 모드로 전환'}" title="${dark ? '라이트 모드' : '다크 모드'}">${dark ? '☀️' : '🌙'}</button>
+        <button class="profile-chip" data-action="open-settings" aria-label="프로필 설정">
+          <span class="avatar">${esc(profileLabel().slice(0, 1).toUpperCase())}</span>
+          <span class="profile-name">${esc(profileLabel())}</span>
+          <span class="caret">▾</span>
+        </button>
+      </div>
     </header>
     <main class="main">${renderMain()}</main>
     <nav class="tabbar" aria-label="주요 메뉴">
@@ -1891,6 +1915,16 @@ function renderSettings() {
     </div>
 
     <div class="card set-card">
+      <h3>🌙 화면 테마</h3>
+      <p class="set-desc">밤에도 눈이 편한 다크 모드를 지원해요. 기본은 기기(시스템) 설정을 따르고, 상단 달 아이콘으로도 한 번에 바꿀 수 있어요.</p>
+      <div class="seg" role="tablist" aria-label="화면 테마">
+        <button class="${(store.theme || 'auto') === 'auto' ? 'on' : ''}" data-action="set-theme" data-theme="auto">자동</button>
+        <button class="${store.theme === 'light' ? 'on' : ''}" data-action="set-theme" data-theme="light">☀️ 라이트</button>
+        <button class="${store.theme === 'dark' ? 'on' : ''}" data-action="set-theme" data-theme="dark">🌙 다크</button>
+      </div>
+    </div>
+
+    <div class="card set-card">
       <h3>🎯 드릴 설정</h3>
       <div class="set-row">
         <div><div class="sr-label">⏱ 카운트다운 타이머</div><div class="sr-sub">마이크로 말하기 시작하면 문장 길이에 맞춰 카운트다운하고 자동으로 끝나요.</div></div>
@@ -1936,6 +1970,7 @@ function renderSettings() {
         <li>드릴 중간중간 <b>💡 Day 꿀팁 · 표현 팁 · 📍 상황 메모 · 👂 상대 대답</b> 카드로 표현 설명을 함께 보여줘요.</li>
         <li>마이크 채점은 맞은 단어 <b>초록</b>, 빠진 단어 <b>빨강</b>으로 표시하고 일치율이 80% 이상이면 통과예요.</li>
         <li>조용한 곳에서는 <b>✅ 알아요 / 🔁 다시</b>나 <b>⌨️ 텍스트로 체크</b>를 써도 돼요.</li>
+        <li>🌙 상단 달 아이콘 또는 설정 탭에서 <b>라이트 / 다크 모드</b>를 바꿀 수 있어요. 기본은 기기 설정을 따라요.</li>
         <li>틀린 문장은 자동으로 <b>약점·오답 복습</b>에 쌓이고, 문장 오른쪽 ☆로 즐겨찾기에 담을 수 있어요.</li>
       </ul>
     </div>
@@ -2323,6 +2358,24 @@ function onClick(e) {
       toast(`프로필을 ${val}(으)로 바꿨어요`);
       break;
     }
+    case 'toggle-theme': {
+      const next = isDark() ? 'light' : 'dark';
+      store.theme = next;
+      saveStore();
+      applyTheme();
+      render();
+      toast(next === 'dark' ? '🌙 다크 모드로 바꿨어요' : '☀️ 라이트 모드로 바꿨어요');
+      break;
+    }
+    case 'set-theme': {
+      const t = btn.dataset.theme || 'auto';
+      store.theme = (t === 'light' || t === 'dark') ? t : 'auto';
+      saveStore();
+      applyTheme();
+      render();
+      toast(store.theme === 'auto' ? '화면 테마: 기기 설정에 맞춤' : (store.theme === 'dark' ? '🌙 다크 모드' : '☀️ 라이트 모드'));
+      break;
+    }
     case 'toggle-autospeak': {
       store.settings.autoSpeak = !store.settings.autoSpeak;
       saveStore();
@@ -2410,6 +2463,16 @@ async function init() {
     refreshVoices();
     try { window.speechSynthesis.onvoiceschanged = refreshVoices; } catch (e) {}
   }
+  // 시스템 테마 변경 시 '자동'이면 즉시 반영
+  try {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onThemeChange = () => {
+      if ((store.theme || 'auto') === 'auto') { applyTheme(); render(); }
+    };
+    if (mq.addEventListener) mq.addEventListener('change', onThemeChange);
+    else if (mq.addListener) mq.addListener(onThemeChange);
+  } catch (e) {}
+  applyTheme();
   bindEvents();
   render();
 }
