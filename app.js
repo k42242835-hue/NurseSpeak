@@ -7,7 +7,7 @@
    ========================================================================= */
 
 const PASS_RATE = 80;
-const MAX_STAGES = 5; // 단어 수에 따라 2~5단계로 자동 조절 (≤5어:2 · 6~9어:3 · 10~13어:4 · ≥14어:5)
+const MAX_STAGES = 5; // 단어 수에 따라 2~5단계로 자동 조절 (1~2어:2 · 3~9어:3 · 10~13어:4 · ≥14어:5)
 const DATA_VERSION = 3;
 const STORE_KEY = 'nursespeak_v1';
 
@@ -169,7 +169,10 @@ function getAlternatives(raw) {
 }
 
 /* 채점용 대안 확장: 문장 중간의 소문자 / 대안(e.g. "my fit test / drug screen")을
-   앞 구절과 합친 형태도 만들어 준다 ("I'm here for my drug screen"). */
+   앞 구절과 합친 형태도 만들어 준다 ("I'm here for my drug screen").
+   또 여러 대안(문장 대안 · 단어/구문 대안)을 이어서 모두 말한 경우("Where do I clock in?
+   Where's the time clock?" / "my fit test drug screen")도 여분 단어로 처리하지 않도록
+   순서대로 이어 붙인 조합 대안을 함께 넣는다. */
 function getGradedAlternatives(raw) {
   const base = getAlternatives(raw);
   const out = base.slice();
@@ -189,6 +192,19 @@ function getGradedAlternatives(raw) {
         const merged = (prefix + ' ' + right).replace(/\s+/g, ' ').trim();
         if (out.indexOf(merged) < 0) out.push(merged);
       }
+    }
+  }
+  // 대안이 5개 이상이면 조합이 너무 많아지므로 2~4개일 때만 이어 말한 조합을 만든다.
+  if (base.length >= 2 && base.length <= 4) {
+    const n = base.length;
+    for (let mask = 1; mask < (1 << n); mask++) {
+      let cnt = 0;
+      for (let i = 0; i < n; i++) if (mask & (1 << i)) cnt++;
+      if (cnt < 2) continue;
+      const parts = [];
+      for (let i = 0; i < n; i++) if (mask & (1 << i)) parts.push(base[i]);
+      const joined = parts.join(' ').replace(/\s+/g, ' ').trim();
+      if (joined && out.indexOf(joined) < 0) out.push(joined);
     }
   }
   return out;
@@ -254,6 +270,102 @@ function alignTokens(targetTokens, spoken) {
   return { matched, matchedSpoken };
 }
 
+/* 원문(대안 전체) 토큰에 변형(variant, 채점에 쓰인 대안) 토큰을 대응시킨다.
+   같은 단어가 여러 대안에 반복돼도(예: Where ... / Where's ...) 지금 이어지는 위치를
+   우선하도록 '연속 보너스'가 가장 큰 대응을 고른다. */
+function mapVariantTokensToFull(vToks, fToks) {
+  const n = vToks.length, m = fToks.length;
+  const map = new Array(n).fill(-1);
+  if (!n || !m) return map;
+  const NEG = -1e9;
+  const dp = [], back = [];
+  for (let i = 0; i < n; i++) { dp.push(new Array(m).fill(NEG)); back.push(new Array(m).fill(-1)); }
+  for (let i = 0; i < n; i++) {
+    const vt = vToks[i];
+    if (vt.wildcard) continue;
+    for (let j = 0; j < m; j++) {
+      const ft = fToks[j];
+      if (ft.wildcard || ft.w !== vt.w) continue;
+      if (i === 0) { dp[i][j] = 1; continue; }
+      let best = NEG, bestK = -1;
+      for (let k = 0; k < j; k++) {
+        if (dp[i - 1][k] <= NEG / 2) continue;
+        const sc = dp[i - 1][k] + (k === j - 1 ? 2 : 0);
+        if (sc > best) { best = sc; bestK = k; }
+      }
+      if (bestK >= 0) { dp[i][j] = best + 1; back[i][j] = bestK; }
+    }
+  }
+  // 마지막 비-wildcard 변형 토큰에서 최고 점수 위치를 찾고 역추적
+  let lastI = n - 1;
+  while (lastI >= 0 && vToks[lastI].wildcard) lastI--;
+  if (lastI < 0) return map;
+  let endJ = -1, endScore = NEG;
+  for (let j = 0; j < m; j++) { const sc = dp[lastI][j]; if (sc > endScore) { endScore = sc; endJ = j; } }
+  if (endJ < 0 || endScore <= NEG / 2) return map;
+  let i = lastI, j = endJ;
+  while (i >= 0) {
+    if (vToks[i].wildcard) { i--; continue; }
+    map[i] = j;
+    j = back[i][j];
+    i--;
+  }
+  return map;
+}
+
+/* 채점 결과 화면용: 원문 전체(대안 포함)를 청크별 상태로 계산한다.
+   ok = 말한 대안에서 맞게 말한 부분 / miss = 말했는데 틀린 부분
+   alt = 말하지 않은 다른 대안(중립) / opt = 괄호 선택어 / sep = " / " " = " 구분자 */
+function buildGradeDisplay(rawTarget, variantParsed, variantAlign) {
+  const fullParsed = parseDisplay(rawTarget);
+  const status = fullParsed.chunks.map(() => '');
+  if (!variantParsed || !variantAlign) return { parsed: fullParsed, status };
+  const fToks = fullParsed.tokens;
+  const map = mapVariantTokensToFull(variantParsed.tokens, fToks);
+  const active = new Array(fToks.length).fill(false);
+  const matched = new Array(fToks.length).fill(false);
+  for (let i = 0; i < variantParsed.tokens.length; i++) {
+    const fi = map[i];
+    if (fi < 0) continue;
+    active[fi] = true;
+    if (variantAlign.matched && variantAlign.matched[i]) matched[fi] = true;
+  }
+  fullParsed.chunks.forEach((ck, ci) => {
+    const idxs = [];
+    for (let i = ck.tStart; i < ck.tEnd; i++) idxs.push(i);
+    if (!idxs.length) { status[ci] = 'sep'; return; }
+    if (ck.wildcard || idxs.every(i => fToks[i].wildcard)) { status[ci] = 'wild'; return; }
+    const req = idxs.filter(i => !fToks[i].optional && !fToks[i].wildcard);
+    if (!req.length) {
+      const optToks = idxs.filter(i => !fToks[i].wildcard);
+      const actOpt = optToks.filter(i => active[i]);
+      status[ci] = (actOpt.length && actOpt.every(i => matched[i])) ? 'ok' : 'opt';
+      return;
+    }
+    const act = req.filter(i => active[i]);
+    if (!act.length) { status[ci] = 'alt'; return; }
+    status[ci] = act.some(i => !matched[i]) ? 'miss' : 'ok';
+  });
+  return { parsed: fullParsed, status };
+}
+
+/* 후보 대안 선택: 통과하는 대안을 우선하되, 통과하는 대안이 여러 개면
+   말한 단어를 더 많이 설명하는(여분 단어가 적은) 대안을 고른다.
+   예) "where do I clock in where's the time clock" → 앞문장 100% 대신 두 문장 조합 대안(10/10).
+       두 문장을 말하다가 한 단어가 빠져도 조합 대안이 이겨 빨간 단어로 표시된다. */
+function betterGradedCandidate(cand, best) {
+  const thr = PASS_RATE / 100 - 1e-9;
+  const cp = cand.ratio >= thr, bp = best.ratio >= thr;
+  if (cp !== bp) return cp;
+  if (cp) {
+    if (cand.matchedReq !== best.matchedReq) return cand.matchedReq > best.matchedReq;
+    return cand.ratio > best.ratio + 1e-9;
+  }
+  if (cand.ratio > best.ratio + 1e-9) return true;
+  if (best.ratio > cand.ratio + 1e-9) return false;
+  return cand.matchedReq > best.matchedReq;
+}
+
 /* ---------- grade a drill sentence ---------- */
 function gradeDrill(rawTarget, spokenText) {
   const spoken = normalizeTokens(spokenText || '');
@@ -269,17 +381,18 @@ function gradeDrill(rawTarget, spokenText) {
     for (const idx of reqIdx) if (al.matched[idx]) matchedReq++;
     const ratio = matchedReq / reqIdx.length;
     const cand = { alt, parsed, align: al, matchedReq, reqCount: reqIdx.length, ratio };
-    if (!best || cand.ratio > best.ratio + 1e-9 || (Math.abs(cand.ratio - best.ratio) <= 1e-9 && cand.matchedReq > best.matchedReq)) best = cand;
+    if (!best || betterGradedCandidate(cand, best)) best = cand;
   }
   if (!best) {
     const parsed = parseDisplay(rawTarget);
-    return { ratio: 0, exactRatio: 0, pass: false, alt: String(rawTarget), parsed, align: alignTokens(parsed.tokens, spoken), spoken, extra: spoken, matchedReq: 0, reqCount: 0 };
+    const al = alignTokens(parsed.tokens, spoken);
+    return { ratio: 0, exactRatio: 0, pass: false, alt: String(rawTarget), parsed, align: al, display: buildGradeDisplay(rawTarget, parsed, al), spoken, extra: spoken, matchedReq: 0, reqCount: 0 };
   }
   const extra = spoken.filter((_, j) => !best.align.matchedSpoken[j]);
   const exactRatio = best.ratio;
   return {
     ratio: Math.round(exactRatio * 100), exactRatio, pass: exactRatio >= PASS_RATE / 100 - 1e-9,
-    alt: best.alt, parsed: best.parsed, align: best.align, spoken, extra,
+    alt: best.alt, parsed: best.parsed, align: best.align, display: buildGradeDisplay(rawTarget, best.parsed, best.align), spoken, extra,
     matchedReq: best.matchedReq, reqCount: best.reqCount
   };
 }
@@ -340,6 +453,11 @@ function chunkTokenWords(ck, tokens) {
 }
 
 /* 구두점·접속사·전치사 경계로 '의미 구문 덩어리'를 나눈다. */
+function maskableChunk(ck, tokens) {
+  if (ck.optional || ck.wildcard) return false;
+  return chunkTokenWords(ck, tokens).length > 0; // "/" "=" 같은 구분자·한글 주석 청크는 제외
+}
+
 function segmentMaskPhrases(chunks, from, to, tokens) {
   const out = [];
   let cur = [];
@@ -348,10 +466,11 @@ function segmentMaskPhrases(chunks, from, to, tokens) {
     const ck = chunks[i];
     if (ck.optional || ck.wildcard) continue;
     const ws = chunkTokenWords(ck, tokens);
+    if (!ws.length) { flush(); continue; } // "/"·"=" 같은 대안 구분자에서 구문을 끊는다
     const first = ws[0] || '';
     const ends = /[,.;:!?]["')\]]*$/.test(ck.text) || /[—–]$/.test(ck.text);
     if (cur.length >= 2 && cur.length <= 8 && CLAUSE_BREAK_BEFORE.has(first)) flush();
-    else if (cur.length >= 4 && PREP_BREAK_BEFORE.has(first)) flush();
+    else if (cur.length >= 4 && PREP_BREAK_BEFORE.has(first) && (to - i) > 1) flush();
     cur.push(i);
     if (ends || cur.length >= 8) flush();
   }
@@ -381,7 +500,67 @@ function scoreMaskPhrase(idxs, chunks, tokens) {
   return w;
 }
 
+/* 대안 구분자(= · /)로 최상위 조각을 나눈다. (조각 뒤에 온 구분자도 함께 보관) */
+function topLevelAltSegments(str) {
+  const out = []; let depth = 0, cur = '';
+  for (let i = 0; i < str.length; i++) {
+    const c = str[i];
+    if (c === '(') depth++;
+    else if (c === ')' && depth > 0) depth--;
+    const isSep = depth === 0 && (c === '=' || (c === '/' && /\s/.test(str[i - 1] || '') && /\s/.test(str[i + 1] || '')));
+    if (isSep) { out.push({ text: cur.trim(), sep: c }); cur = ''; continue; }
+    cur += c;
+  }
+  out.push({ text: cur.trim(), sep: '' });
+  return out;
+}
+
+/* "/"·"="로 나뉜 대안 중 '문장 단위 대안'끼리 묶는다.
+   e.g. "Where do I clock in? / Where's the time clock?" → ["Where do I clock in?", "Where's the time clock?"]
+        "I'm here for my fit test / drug screen." → ["I'm here for my fit test / drug screen."] (구문 대안은 한 문장 안에 둠) */
+function splitSentenceGroups(raw) {
+  const str = String(raw == null ? '' : raw).trim();
+  const segs = topLevelAltSegments(str).filter(s => s.text);
+  if (segs.length <= 1) return str ? [str] : [];
+  const groups = [];
+  let cur = segs[0].text;
+  for (let i = 1; i < segs.length; i++) {
+    const prev = segs[i - 1];
+    const left = prev.text, right = segs[i].text;
+    const sentenceEnd = /[.?!]["')\]]*$/.test(left);
+    const capStart = /^["'(\[]?[A-Z]/.test(right) && left.split(/\s+/).length >= 3;
+    if (sentenceEnd || capStart) { groups.push(cur); cur = right; }
+    else cur = cur + ' ' + (prev.sep === '=' ? '=' : '/') + ' ' + right;
+  }
+  groups.push(cur);
+  return groups;
+}
+
 function makeBlanks(rawPrimary, seed, pct, opts) {
+  const raw = String(rawPrimary == null ? '' : rawPrimary).trim();
+  const p = Math.max(0, Math.min(95, Number(pct) || 25));
+  const groups = splitSentenceGroups(raw);
+  if (groups.length <= 1) return makeBlanksSingle(raw, seed, pct, opts);
+  // 문장 대안이 여러 개면(예: "Where do I clock in? / Where's the time clock?") 각 대안 문장에
+  // 같은 비율로 빈칸을 만들어, 뒷문장까지 함께 그리고 빠짐없이 가린다.
+  const parsed = parseDisplay(raw);
+  const chosen = new Set();
+  let eligibleCount = 0, ptr = 0;
+  for (const grp of groups) {
+    const gp = parseDisplay(grp);
+    const sub = makeBlanksSingle(grp, seed, pct, opts);
+    eligibleCount += sub.eligibleCount;
+    for (let gi = 0; gi < gp.chunks.length; gi++) {
+      while (ptr < parsed.chunks.length && parsed.chunks[ptr].text !== gp.chunks[gi].text) ptr++;
+      if (ptr >= parsed.chunks.length) break;
+      if (sub.chosen.has(gi)) chosen.add(ptr);
+      ptr++;
+    }
+  }
+  return { parsed, chosen, eligibleCount, blankCount: chosen.size, pct: p };
+}
+
+function makeBlanksSingle(rawPrimary, seed, pct, opts) {
   // pct: 이 단계에서 가릴 분량(%). 무작위로 띄엄띄엄 고르지 않고
   // 1) 문장 앞 도입부·인사말은 뼈대로 남기고
   // 2) 뒤쪽의 핵심 구문(의문사·동사구·목적어·수치 덩어리)에서 시작해
@@ -395,11 +574,10 @@ function makeBlanks(rawPrimary, seed, pct, opts) {
   const core = segmentMaskPhrases(chunks, openerEnd, chunks.length, tokens)
     .map(idxs => ({ idx: idxs, weight: scoreMaskPhrase(idxs, chunks, tokens) }));
   const openerIdx = [];
-  for (let i = 0; i < openerEnd; i++) { if (!chunks[i].optional && !chunks[i].wildcard) openerIdx.push(i); }
+  for (let i = 0; i < openerEnd; i++) { if (maskableChunk(chunks[i], tokens)) openerIdx.push(i); }
 
   // 1) 구문 우선순위: 가장 중요한 구문(뒤쪽 동점 우선)에서 시작해 이웃 구문으로 확장(앞쪽 우선)
   const order = [];
-  let seedLen = 0;
   if (core.length) {
     let seedI = 0;
     for (let i = 1; i < core.length; i++) {
@@ -407,7 +585,6 @@ function makeBlanks(rawPrimary, seed, pct, opts) {
     }
     let L = seedI, R = seedI;
     order.push({ ph: core[seedI], dir: -1 }); // 핵심 구문은 뒤에서 앞으로
-    seedLen = core[seedI].idx.length;
     while (L > 0 || R < core.length - 1) {
       const left = L > 0 ? core[L - 1] : null;
       const right = R < core.length - 1 ? core[R + 1] : null;
@@ -430,12 +607,12 @@ function makeBlanks(rawPrimary, seed, pct, opts) {
   const total = seq.length;
   if (!total) return { parsed, chosen: new Set(), eligibleCount: 0, blankCount: 0, pct: p };
 
-  // 3) 단계별 최소 가림 수: 2단계 ≥2단어(그리고 핵심 구문은 통째로),
-  //    3단계 이상은 직전 단계보다 최소 2단어 이상 더 가린다.
+  // 3) 단계별 가림 수: 이 단계 비율(%)만큼 가린다.
+  //    짧은 문장(3~5단어)도 핵심 단어부터 40%가량 가려 중간 빈칸 단계가 생기고,
+  //    3단계 이상에서는 직전 단계보다 최소 2단어 이상 더 가려 누적 확장된다.
   const kForStage = (s, pctS, prev) => {
-    let k = Math.max(2, Math.round(total * pctS / 100));
-    if (s <= 2) k = Math.max(k, seedLen);
-    else k = Math.max(k, prev + 2);
+    let k = Math.max(1, Math.round(total * pctS / 100));
+    if (s >= 3) k = Math.max(k, prev + 2);
     return Math.min(total, k);
   };
   let k;
@@ -482,10 +659,11 @@ function wordCountForItem(finalRaw) {
 }
 function stageTemplateForWords(n) {
   // 단계별 빈칸 비율(%) — 첫 단계는 0%(영어 음성), 마지막은 100%(한국어 음성·100% 가림)
-  if (n <= 5) return [0, 100];                              // 2단계
-  if (n <= 9) return [0, 40, 100];                           // 3단계
-  if (n <= 13) return [0, 25, 60, 100];                      // 4단계
-  return [0, 20, 45, 70, 100];                              // 5단계
+  // 1~2단어 초단문만 빈칸 단계 없이 2단계, 3단어 이상은 모두 핵심 빈칸 단계를 거친다.
+  if (n <= 2) return [0, 100];                              // 2단계 (1~2단어 초단문)
+  if (n <= 9) return [0, 40, 100];                           // 3단계 (3~9단어)
+  if (n <= 13) return [0, 25, 60, 100];                      // 4단계 (10~13단어)
+  return [0, 20, 45, 70, 100];                              // 5단계 (14단어 이상)
 }
 function stagePlanOf(item) {
   const words = item ? actualWordCount(item.final) : 0;
@@ -964,24 +1142,27 @@ function rateIsOn(r, rate) {
 }
 function pickVoice() { return pickVoiceFor('en-US'); }
 
-/* 신경망/고품질 보이스 우선순위 — 기계음(eSpeak 등)은 배제 */
+/* 듣기 편한 여성 보이스 우선순위 (설정의 "자동(추천)" 기본값) — 기계음(eSpeak 등)은 배제 */
 const EN_VOICE_PREFS = [
-  [/google us english/i, 120],
-  [/\baria\b/i, 110], [/\bjenny\b/i, 105], [/\bava\b/i, 100], [/\bsamantha\b/i, 95],
-  [/\bneural\b/i, 90], [/\bnatural\b/i, 88], [/\benhanced\b/i, 85],
-  [/\bsiri\b/i, 75], [/\bonline\b/i, 70],
-  [/\bzira\b/i, 65], [/\bguy\b/i, 65], [/\bdavid\b/i, 60], [/\bmark\b/i, 60],
-  [/\ballison\b/i, 60], [/\bjoanna\b/i, 60], [/\bmatthew\b/i, 60],
-  [/\bkaren\b/i, 55], [/\balex\b/i, 55], [/\bdaniel\b/i, 55],
-  [/google uk english female/i, 50], [/google uk english male/i, 45]
+  [/\bava\b/i, 140], [/\baria\b/i, 138], [/\bjenny\b/i, 136], [/\bemma\b/i, 134],
+  [/\bsamantha\b/i, 132], [/\bsiri\b/i, 128], [/\bzira\b/i, 126],
+  [/\bmichelle\b/i, 124], [/\bjoanna\b/i, 122], [/\bkaren\b/i, 122], [/\ballison\b/i, 120],
+  [/\bsusan\b/i, 120], [/\bmoira\b/i, 118], [/\btessa\b/i, 116], [/\bfiona\b/i, 116],
+  [/\bstephanie\b/i, 114], [/\bkate\b/i, 114], [/\bserena\b/i, 114],
+  [/google us english/i, 118],
+  [/\bneural\b/i, 95], [/\bnatural\b/i, 92], [/\benhanced\b/i, 88],
+  [/\bonline\b/i, 70], [/samsung/i, 60]
 ];
 const KO_VOICE_PREFS = [
-  [/google 한국의/i, 120], [/google korean/i, 120],
-  [/\bsunhi\b/i, 110], [/\byuna\b/i, 105],
-  [/유나|선희|미나|지영|수진|하늘/, 100],
-  [/\bneural\b/i, 90], [/\bnatural\b/i, 88], [/\benhanced\b/i, 85],
-  [/\bonline\b/i, 70], [/\bheami\b/i, 60], [/\bsora\b/i, 60]
+  [/\bsunhi\b/i, 140], [/\byuna\b/i, 138], [/\bsora\b/i, 136], [/\bheami\b/i, 134],
+  [/유나|선희|소라|해미|미나|지영|수진|하늘/, 128],
+  [/google 한국의/i, 125], [/google korean/i, 122],
+  [/\bneural\b/i, 95], [/\bnatural\b/i, 92], [/\benhanced\b/i, 88],
+  [/\bonline\b/i, 70], [/samsung/i, 60]
 ];
+/* 흔한 남성 보이스 이름 — 여성 보이스가 없을 때만 쓰이도록 크게 감점 */
+const EN_MALE_VOICE_RE = /\b(guy|david|mark|andrew|brian|ryan|eric|christopher|daniel|george|thomas|alex|fred|matthew|james|aaron|arthur|gordon|junior|rishi|tom|oliver|eddy|reed|rocko|yannick|davis|steffan|roger|dustin)\b/i;
+const KO_MALE_VOICE_RE = /\b(injoon|bongjin|gookmin|hyunsu|seungmin|minho|jihoon)\b/i;
 function voiceKey(v) { return v ? String(v.voiceURI || v.name || '') : ''; }
 function voiceScore(v, isKo, wantLang) {
   const name = v.name || '', lang = v.lang || '';
@@ -989,6 +1170,12 @@ function voiceScore(v, isKo, wantLang) {
   let s = 0;
   const prefs = isKo ? KO_VOICE_PREFS : EN_VOICE_PREFS;
   for (const [re, sc] of prefs) { if (re.test(name)) s = Math.max(s, sc); }
+  // 이름에 female/여성 표시가 있으면 최우선 가점, male/남성·대표 남성 이름이면 감점
+  const femaleHint = /(^|[^a-z])female([^a-z]|$)|여성|여자/i.test(name);
+  const maleHint = /(^|[^a-z])male([^a-z]|$)|남성|남자/i.test(name);
+  if (femaleHint) s += 45;
+  if (!femaleHint && maleHint) s -= 120;
+  if (!femaleHint && (isKo ? KO_MALE_VOICE_RE : EN_MALE_VOICE_RE).test(name)) s -= 150;
   if (/compact/i.test(name)) s -= 60;
   if (isKo) {
     if (/^ko[-_]KR/i.test(lang)) s += 20;
@@ -1952,8 +2139,9 @@ function renderSentenceCard(item) {
     html += `<p class="sentence${longCls}" lang="en">${tapWords(finalTxt)}</p><p class="kr-line">${esc(krTxt)}</p>`;
   } else if (st < totalStages) {
     // 중간 단계: 단계별 % 만큼 빈칸 (2단계 가볍게 → 3·4단계 촘촘하게)
+    // 1단계에서 본 원문 전체(뒤 문장 대안 포함)를 그대로 두고 빈칸만 채운다.
     const stagePct = plan[st - 1].pct;
-    const rawPrimary = applyName(getAlternatives(item.final)[0] || item.final);
+    const rawPrimary = applyName(item.final);
     const { parsed, chosen } = makeBlanks(rawPrimary, item.no, stagePct, { stage: st, plan });
     const chunksHtml = parsed.chunks.map((ck, i) => {
       if (chosen.has(i)) {
@@ -1976,7 +2164,7 @@ function renderSentenceCard(item) {
       html += `<span class="prompt-tag">🇰🇷 뜻만 보고 영어로 말해 보세요</span>`;
       html += `<p class="kr-line big">${esc(krTxt)}</p>`;
       if (d.hint) {
-        const rawPrimary = applyName(getAlternatives(item.final)[0] || item.final);
+        const rawPrimary = applyName(item.final);
         html += `<div class="hint-box"><span class="hb-label">첫 글자 힌트</span><span lang="en">${esc(firstLetterHint(rawPrimary))}</span></div>`;
       }
     }
@@ -1986,24 +2174,16 @@ function renderSentenceCard(item) {
 }
 
 function renderGradedChunks(g) {
-  const parsed = g.parsed, align = g.align;
-  if (!parsed || !align) return esc(g.alt || '');
+  // 채점 화면에도 원문 전체(대안 포함, 1단계에서 보이는 문장 그대로)를 표시한다.
+  // ok: 말한 대안에서 맞게 말한 부분 · miss: 말했는데 틀린 부분 · alt: 말하지 않은 다른 대안
+  const model = g.display;
+  if (!model || !model.parsed) return esc(g.alt || '');
+  const parsed = model.parsed, status = model.status || [];
   const out = [];
-  parsed.chunks.forEach(ck => {
-    const toks = [];
-    for (let i = ck.tStart; i < ck.tEnd; i++) toks.push(i);
-    let cls = '';
-    const isWild = ck.wildcard || (toks.length === 1 && parsed.tokens[toks[0]].wildcard);
-    if (!toks.length) cls = '';
-    else if (isWild) cls = 'wild';
-    else {
-      const req = toks.filter(i => !parsed.tokens[i].optional && !parsed.tokens[i].wildcard);
-      const allMatched = toks.every(i => align.matched[i]);
-      if (!req.length) cls = allMatched ? 'ok' : 'opt';
-      else cls = req.every(i => align.matched[i]) ? 'ok' : 'miss';
-    }
+  parsed.chunks.forEach((ck, i) => {
+    const cls = status[i] || '';
     const text = ck.wildcard ? '____' : ck.text;
-    out.push(`<span class="chunk ${cls}">${ck.wildcard ? esc(text) : tapWords(text)}</span>`);
+    out.push(`<span class="chunk ${cls}">${ck.wildcard ? esc(text) : (cls === 'sep' ? esc(text) : tapWords(text))}</span>`);
   });
   return out.join(' ');
 }
@@ -2987,7 +3167,8 @@ if (typeof document !== 'undefined') {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     normalizeTokens, withinOneEdit, tokMatch, getAlternatives, getGradedAlternatives, parseDisplay, alignTokens,
-    gradeDrill, makeBlanks, firstLetterHint, matchKeywordGroups, cleanForSpeech, isContentChunk, isContentToken,
+    gradeDrill, buildGradeDisplay, mapVariantTokensToFull, makeBlanks, splitSentenceGroups, firstLetterHint,
+    matchKeywordGroups, cleanForSpeech, isContentChunk, isContentToken,
     wordCountForItem, actualWordCount, stageTemplateForWords, stagePlanOf, stageInfo, repTargetForWords, repTargetOf
   };
 }

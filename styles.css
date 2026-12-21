@@ -378,6 +378,8 @@ mark{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
 .sentence .chunk.ok{background:var(--ok-bg);color:var(--ok)}
 .sentence .chunk.miss{background:var(--bad-bg);color:var(--bad);text-decoration:line-through;text-decoration-thickness:2px}
 .sentence .chunk.opt{color:var(--placeholder)}
+.sentence .chunk.alt{color:var(--placeholder);opacity:.9}
+.sentence .chunk.sep{color:var(--placeholder);font-weight:600;padding:0}
 .sentence .chunk.wild,.sentence .chunk.blank{color:var(--brand);letter-spacing:.05em}
 .sentence .chunk.blankbox{
   display:inline-block;min-width:56px;text-align:center;color:var(--brand-ink);background:var(--brand-soft-2);
