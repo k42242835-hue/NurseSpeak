@@ -464,6 +464,7 @@ let state = {
   drill: null,
   roleplay: null,
   partFilter: 0,
+  topic: '',         // 활성 주제 필터 id (복습용 빠른 칩)
   search: '',
   autoKey: '',
   autoKoKey: '',
@@ -775,6 +776,60 @@ function filteredSearchItems() {
     const hay = `${it.final} ${it.kr} ${it.note} ${it.group} ${it.dayTitle}`.toLowerCase();
     return hay.indexOf(q) >= 0;
   });
+}
+
+/* ---------- 주제별 빠른 필터 (복습용) : Day 제목·kw·note·group·speaker·문장·뜻 자동 매칭 ---------- */
+const TOPIC_FILTERS = [
+  { id: 'noti-sbar', label: '노티·SBAR', terms: ['노티', 'sbar', '페이지', 'paged', 'page dr', 'page the', 'notify', 'md aware', '의사에게', '의사한테', '의사 선생님께', '의사와', 'call the doctor', 'call dr', 'let the doctor know', 'update the doctor', 'keep me posted', 'report to', 'report the', 'sbaring', '오더', 'order', 'put in an order', '처방 요청', '컨설트', 'consult'] },
+  { id: 'handover', label: '인계', terms: ['인계', '인수인계', 'handover', 'handoff', 'hand off', 'hand-off', 'report sheet', 'give me report', 'report on', 'report for', 'sign out', 'sign-off', 'report your patients', 'receive report', 'shift report'] },
+  { id: 'med-iv', label: '약물·IV', terms: ['iv', 'ivf', 'med', 'meds', 'medication', 'medicine', 'pill', 'dose', 'mg', '수액', 'bolus', 'drip', 'gtt', 'infusion', 'infuse', '투약', '처방약', 'morphine', 'norepinephrine', 'levophed', 'antibiotic', '항생제', '진통제', 'pain medicine', '약물', '약 주', '약 드', '약 먹', '약 받', '약국', '처방', 'med pass', 'syringe', '주사'] },
+  { id: 'patient-pain', label: '환자·통증', terms: ['통증', 'pain', '아프', '아파', '아팠', 'hurt', 'ache', 'sore', 'nausea', 'nauseous', '메스꺼', '사정', 'assessment', 'vitals', '활력징후', 'vital signs', 'dizzy', '어지러', '기침', 'cough', 'fever', '열이', '체온', '호흡', 'breath', '숨이', '숨을'] },
+  { id: 'family-explain', label: '보호자·설명', terms: ['보호자', 'family', '면회', 'visiting', 'daughter', 'wife', 'husband', '가족', 'guardian', '아내', '남편', '아들', '딸', '설명 드', '설명드', 'explain to', '안내해 드', '안내드', '보호자분', '면담', '퇴원 교육', '교육', '안내할게요', '말씀해 주세요'] },
+  { id: 'emergency-code', label: '응급·Code', terms: ['code blue', 'rapid response', 'cpr', 'code status', 'full code', 'dnr', 'dni', '응급', 'emergency', 'stat', 'arrest', 'crash cart', 'defibrillat', '수혈', 'transfusion', '출혈', 'bleeding', 'code team', 'coding', 'intubat', 'resuscitat', 'compressions'] },
+  { id: 'orientation', label: '출근·적응', terms: ['출근', '오리엔테이션', 'orientation', '첫날', '첫 주', '첫주', '프리셉터', 'preceptor', 'badge', '사원증', '출입증', 'clock in', 'clock out', 'shift', '동료', '매니저', 'manager', 'new nurse', 'first day', 'first week'] }
+];
+const topicIndex = new Map(); // topic id -> Set(no)
+
+function escapeRegExp(s) {
+  return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+function buildTopicIndex() {
+  topicIndex.clear();
+  const compiled = TOPIC_FILTERS.map(t => ({
+    id: t.id,
+    tests: t.terms.map(term => {
+      if (/^[A-Za-z0-9 .'\-]+$/.test(term)) {
+        const re = new RegExp('(^|[^A-Za-z])' + escapeRegExp(term) + '($|[^A-Za-z])', 'i');
+        return (hay) => re.test(hay);
+      }
+      return (hay) => hay.indexOf(term) >= 0;
+    })
+  }));
+  for (const cf of compiled) {
+    const set = new Set();
+    for (const it of DATA.items) {
+      const hay = `${it.dayTitle || ''} || ${it.kw || ''} || ${it.note || ''} || ${it.group || ''} || ${it.speaker || ''} || ${it.final || ''} || ${it.kr || ''}`;
+      if (cf.tests.some(fn => fn(hay))) set.add(it.no);
+    }
+    topicIndex.set(cf.id, set);
+  }
+}
+function topicDef(topicId) {
+  return TOPIC_FILTERS.find(t => t.id === topicId) || null;
+}
+function topicNos(topicId) {
+  const def = topicDef(topicId);
+  const set = topicIndex.get(topicId);
+  if (!def || !set) return [];
+  return DATA.items.filter(it => set.has(it.no) && (!state.partFilter || it.part === state.partFilter)).map(it => it.no);
+}
+function topicCount(topicId) {
+  const set = topicIndex.get(topicId);
+  if (!set) return 0;
+  if (!state.partFilter) return set.size;
+  let n = 0;
+  for (const no of set) { const it = byNo.get(no); if (it && it.part === state.partFilter) n++; }
+  return n;
 }
 
 /* =========================================================================
@@ -1178,6 +1233,15 @@ function renderHome() {
       <button class="${state.partFilter === 2 ? 'on' : ''}" data-action="set-part" data-part="2">100챌</button>
     </div>
   </div>
+  <div class="topic-wrap">
+    <div class="topic-head">
+      <span class="th-label">🔎 주제별 복습</span>
+      <span class="th-sub">복습할 때 칩을 누르면 그 주제만 모아요 · 진도는 아래 Day 카드로</span>
+    </div>
+    <div class="topic-chips" role="group" aria-label="주제별 빠른 필터">
+      ${TOPIC_FILTERS.map(t => `<button class="topic-chip ${state.topic === t.id ? 'on' : ''}" data-action="pick-topic" data-topic="${t.id}">#${t.label} <b>${topicCount(t.id)}</b></button>`).join('')}
+    </div>
+  </div>
   <div class="quick-grid">
     <button class="quick-card weak" data-action="start-weak">
       <span class="q-ico">🔁</span>
@@ -1236,9 +1300,37 @@ function renderHomeDynamic() {
     ${items.length > preview.length ? `<div class="empty">…외 ${items.length - preview.length}문장</div>` : ''}`;
   }
   const days = DATA.days.filter(d => state.partFilter === 0 || d.part === state.partFilter);
+  const topic = topicDef(state.topic);
+  if (topic) {
+    const nos = topicNos(topic.id);
+    const items = nos.map(no => byNo.get(no)).filter(Boolean);
+    const preview = items.slice(0, 40);
+    return `
+    <div class="topic-panel card">
+      <div class="tp-head">
+        <div class="tp-title">#${esc(topic.label)} <span class="tp-count">${items.length}문장</span></div>
+        <button class="tp-close" data-action="pick-topic" data-topic="${esc(topic.id)}">✕ 닫기</button>
+      </div>
+      <div class="tp-desc">Day 제목·주제 배지·상황 메모·문장 속 키워드로 자동으로 모은 문장이에요. 복습할 때 바로 드릴을 시작해 보세요.</div>
+      ${items.length ? `<button class="btn primary big" data-action="start-topic" data-topic="${esc(topic.id)}">▶ 이 주제로 드릴 시작 (${items.length}문장)</button>` : `<div class="muted" style="font-size:13px">이 파트에는 해당 주제 문장이 없어요. 위에서 ‘전체’를 눌러 보세요.</div>`}
+    </div>
+    ${preview.length ? `<ul class="search-list">${preview.map(it => `
+      <li class="search-item">
+        <div class="si-en" lang="en">${esc(applyName(it.final))}</div>
+        <div class="si-kr">${esc(applyName(it.kr))}</div>
+        <div class="si-meta">
+          <span class="chip part${it.part}">${partName(it.part)}</span>
+          <span class="chip">${fmtDay(it.part, it.day)}</span>
+          ${it.kw ? `<span class="chip brand">${esc(applyName(it.kw))}</span>` : ''}
+          ${store.progress[it.no] && store.progress[it.no].wrong ? '<span class="chip bad">🔁 약점</span>' : ''}
+          ${itemComplete(it.no) ? '<span class="chip ok">✓ 완료</span>' : ''}
+        </div>
+      </li>`).join('')}</ul>${items.length > preview.length ? `<div class="empty">…외 ${items.length - preview.length}문장</div>` : ''}` : ''}
+    <div class="empty" style="padding:14px 0 4px"><button class="btn ghost" data-action="pick-topic" data-topic="${esc(topic.id)}">← Day 목록 보기</button></div>`;
+  }
   return `
   <div class="section-title">
-    <h2>Day별 드릴</h2>
+    <h2>📅 Day별 드릴 <span style="font-weight:600;font-size:12px;color:var(--muted)">진도 나갈 때</span></h2>
     <span class="sub">${days.length}일 · 문장을 고르면 바로 시작해요</span>
   </div>
   <div class="day-list">
@@ -1840,6 +1932,7 @@ function renderSettings() {
         <li><b>중간 빈칸 단계</b> — 단계가 올라갈수록 빈칸이 점점 늘어나요(앞 단계 빈칸을 포함). 영어 음성 대신 <b>한국어 뜻 음성(ko-KR)</b>을 먼저 듣고, 끝나면 마이크가 자동으로 켜져 영어로 말해요.</li>
         <li><b>마지막 단계 (100% 가림 · 실전 인출)</b> — 한국어 뜻만 보고 전체 문장을 영어로 말해요. 한국어 안내가 끝나면 마이크가 자동으로 대기하고, 막히면 <b>첫 글자 힌트 · 영어 힌트 듣기</b>를 써요. (🇰🇷 한국어 안내 ON/OFF 토글)</li>
         <li><b>반복 횟수 자동 조정</b> — 문장 길이에 따라 마지막 단계 목표 통과 횟수가 정해져요(8단어 이하 1회 · 9~13단어 2회 · 14단어 이상 3회). <b>1/2</b>처럼 진행 배지가 보이고, 언제든 <b>⏭ 건너뛰기</b>로 다음 문장으로 넘어갈 수 있어요.</li>
+        <li>홈의 <b>주제별 복습 칩</b>(#노티·SBAR · #인계 · #약물·IV · #환자·통증 · #보호자·설명 · #응급·Code · #출근·적응)을 누르면 Day 제목·키워드로 자동 매칭된 문장만 모여 복습할 수 있어요. Day 카드는 진도 나갈 때, 주제 칩은 복습할 때 써요.</li>
         <li>드릴 중간중간 <b>💡 Day 꿀팁 · 표현 팁 · 📍 상황 메모 · 👂 상대 대답</b> 카드로 표현 설명을 함께 보여줘요.</li>
         <li>마이크 채점은 맞은 단어 <b>초록</b>, 빠진 단어 <b>빨강</b>으로 표시하고 일치율이 80% 이상이면 통과예요.</li>
         <li>조용한 곳에서는 <b>✅ 알아요 / 🔁 다시</b>나 <b>⌨️ 텍스트로 체크</b>를 써도 돼요.</li>
@@ -1880,6 +1973,26 @@ function onClick(e) {
     case 'set-part': {
       state.partFilter = +btn.dataset.part || 0;
       render();
+      break;
+    }
+    case 'pick-topic': {
+      const id = btn.dataset.topic || '';
+      state.topic = (state.topic === id) ? '' : id;
+      if (state.topic) {
+        state.search = '';
+        const inp = document.getElementById('searchInput');
+        if (inp) inp.value = '';
+      }
+      render();
+      break;
+    }
+    case 'start-topic': {
+      const id = btn.dataset.topic || state.topic;
+      const def = topicDef(id);
+      if (!def) break;
+      const nos = topicNos(id);
+      if (!nos.length) { toast('이 주제에 해당하는 문장이 없어요.'); break; }
+      startDrill(`주제: #${def.label} (${nos.length}문장)`, nos, { kind: 'topic', topic: id });
       break;
     }
     case 'search-suggest': {
@@ -2292,6 +2405,7 @@ async function init() {
     dayIndex.get(k).push(it.no);
   });
   SCEN.scenarios.forEach(s => scnMap.set(s.id, s));
+  buildTopicIndex();
   if (window.speechSynthesis) {
     refreshVoices();
     try { window.speechSynthesis.onvoiceschanged = refreshVoices; } catch (e) {}
