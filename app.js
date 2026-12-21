@@ -545,9 +545,9 @@ function matchKeywordGroups(spokenText, keywords, passAt) {
 
 /* ---------- TTS text cleanup ---------- */
 function cleanForSpeech(raw) {
+  // 화면에 보이는 문장 전체를 끝까지 읽는다.
+  // (예전에는 getAlternatives(s)[0]만 남겨 "/"·"=" 뒤 대안이 통째로 잘렸다.)
   let s = String(raw == null ? '' : raw);
-  const alts = getAlternatives(s);
-  s = alts[0] || s;
   // 괄호: 대안(=...)·한글 주석은 버리고, 말에 필요한 괄호 속 단어는 자연스럽게 살린다
   // ex) "Hello, (I'm) sorry" → "Hello, I'm sorry" / "q3 (= q3h = every three hours)" → 버림
   s = s.replace(/\(([^)]*)\)/g, (m, inner) => {
@@ -560,13 +560,28 @@ function cleanForSpeech(raw) {
   s = s.replace(/_+/g, ' something ');
   s = s.replace(/\[병동\]/g, ' the unit ');
   s = s.replace(/\[([^\]]*)\]/g, ' the medication ');
-  // 숫자/숫자(혈압 89/57 등)는 "over", 나머지 슬래시는 쉼표로 끊어 읽는다
+  // 영어 음성(en-US)이 읽을 수 없는 한국어 뜻·주석은 걷어낸다
+  s = s.replace(/[~\s]*[가-힣]+(?:[~\s]*[가-힣]+)*/g, ' ');
+  // "s/he", "him/her" 같은 표기는 읽기 좋게 풀어 쓴다
+  s = s.replace(/\bs\/he\b/gi, m => (m[0] === 'S' ? 'He or she' : 'he or she'));
+  s = s.replace(/\bhim\/her\b/gi, 'him or her');
+  // 숫자/숫자(혈압 89/57 등)는 "over"
   s = s.replace(/(\d)\s*\/\s*(\d)/g, '$1 over $2');
+  // 앞이 . ? ! 로 끝난 뒤의 "/"·"="는 쉼표가 아니라 문장 구분으로 끊는다
+  // ex) "Where do I clock in? / Where's the time clock?" → "Where do I clock in? Where's the time clock?"
+  s = s.replace(/([.?!])\s*\/\s*/g, '$1 ');
+  s = s.replace(/([.?!])\s*=\s*/g, '$1 ');
+  // 나머지 "/"·"="·줄표는 쉼표로 끊어 끝까지 이어 읽는다
+  // ex) "I'm here for my fit test / drug screen." → "I'm here for my fit test, drug screen."
   s = s.replace(/\s*\/\s*/g, ', ');
   s = s.replace(/\s*[—–]\s*/g, ', ');
   s = s.replace(/\s*=\s*/g, ', ');
   s = s.replace(/\s+/g, ' ').trim();
   s = s.replace(/\s+([.,!?;:])/g, '$1');
+  s = s.replace(/([.?!]),/g, '$1');             // "?," ".". "!," 중복 쉼표 방지
+  s = s.replace(/[,;:]+(?=[.?!])/g, '');        // "." 앞에 남은 쉼표·콜론 제거
+  s = s.replace(/([,;:])(?:\s*[,;:])+/g, '$1'); // 빈 대안이 남긴 , , : 정리
+  s = s.replace(/[,;:\s]+$/, '');              // 끝에 남은 쉼표·콜론 제거
   return s;
 }
 
