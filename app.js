@@ -8,7 +8,7 @@
 
 const PASS_RATE = 80;
 const MAX_STAGES = 5; // 단어 수에 따라 2~5단계로 자동 조절 (≤5어:2 · 6~9어:3 · 10~13어:4 · ≥14어:5)
-const DATA_VERSION = 2;
+const DATA_VERSION = 3;
 const STORE_KEY = 'nursespeak_v1';
 
 /* =========================================================================
@@ -471,8 +471,14 @@ let state = {
   autoKoKey: '',
   listening: false,
   liveTranscript: '',
-  micNotice: ''
+  micNotice: '',
+  sheet: null        // 드릴·롤플레이 중 열린 바텀시트 (daytips | tips | resp | context | setting)
 };
+
+function isFocusScreen() {
+  return (state.tab === 'drill' && state.drill && !state.drill.done) ||
+         (state.tab === 'roleplay' && state.roleplay && !state.roleplay.done);
+}
 
 function loadStore() {
   const base = DEFAULT_STORE();
@@ -760,7 +766,7 @@ function makeRoleplay(id) {
   return {
     id, turnIdx: 0, showKr: false, showHint: false, showModel: false,
     grade: null, transcript: '', textMode: false, textDraft: '',
-    log: [], done: false
+    log: [], logOpen: false, done: false
   };
 }
 function drillItem() {
@@ -1103,6 +1109,7 @@ function drillSetStage(stage) {
   stopListeningAndTimer();
   if (typeof window !== 'undefined' && window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
   state.micNotice = ''; state.liveTranscript = '';
+  state.sheet = null;
   d.stage = stage; d.grade = null; d.transcript = ''; d.textMode = false; d.textDraft = ''; d.revealed = false; d.hint = false; d.nonce++;
   saveSessionPos();
   render();
@@ -1121,6 +1128,7 @@ function drillNextSentence() {
   stopListeningAndTimer();
   if (typeof window !== 'undefined' && window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
   state.micNotice = ''; state.liveTranscript = '';
+  state.sheet = null;
   if (d.idx < d.nos.length - 1) {
     d.idx++; d.stage = 1; d.grade = null; d.hint = false; d.revealed = false;
     d.transcript = ''; d.textMode = false; d.textDraft = ''; d.nonce++;
@@ -1140,6 +1148,7 @@ function drillNextSentence() {
 function startDrill(title, nos, meta) {
   if (!nos || !nos.length) { toast('연습할 문장이 없어요.'); return; }
   stopAllAudio();
+  state.sheet = null;
   state.tab = 'drill';
   state.drill = makeDrill(title, nos.slice(), meta || {});
   state.autoKey = '';
@@ -1158,6 +1167,7 @@ function rpNextTurn() {
   r.log.push({ text: g.mode === 'self' ? '' : (g.spokenText || ''), pass: true });
   stopListeningAndTimer();
   state.micNotice = ''; state.liveTranscript = '';
+  state.sheet = null;
   if (r.turnIdx >= scn.turns.length - 1) {
     r.done = true;
     const rec = store.scenario[r.id] || { done: false, reached: 0 };
@@ -1185,6 +1195,14 @@ function render() {
   if (!app) return;
   const tab = state.tab;
   const dark = isDark();
+  const focus = isFocusScreen();
+  try { document.body.classList.toggle('focus-screen', !!focus); } catch (e) {}
+  if (focus) {
+    // 드릴·롤플레이 실행 중에는 글로벌 헤더·하단 탭바를 숨기고 한 화면(100dvh)에 맞춘다
+    app.innerHTML = `<main class="main focus-main">${renderMain()}</main>${renderSheet()}`;
+    afterRender();
+    return;
+  }
   app.innerHTML = `
     <header class="topbar">
       <div class="brand">
@@ -1210,7 +1228,7 @@ function render() {
         <button class="tab ${tab === 'roleplay' ? 'active' : ''}" data-action="tab" data-tab="roleplay"><span class="tab-ico">🎭</span><span>롤플레이</span></button>
         <button class="tab ${tab === 'settings' ? 'active' : ''}" data-action="tab" data-tab="settings"><span class="tab-ico">⚙️</span><span>설정</span></button>
       </div>
-    </nav>`;
+    </nav>${renderSheet()}`;
   afterRender();
 }
 
@@ -1393,31 +1411,71 @@ function isRepComplete(item) {
   return (d.reps || 0) >= repTargetOf(item);
 }
 
-function renderSituationBar(item, tipInfo) {
-  const part = partName(item.part);
-  const dayTxt = `${fmtDay(item.part, item.day)}${item.dayTitle ? ' · ' + item.dayTitle : ''}`;
-  const tags = [];
-  if (item.speaker) tags.push(`<span class="chip brand">🗣 ${esc(item.speaker)}</span>`);
-  if (item.note) tags.push(`<span class="chip amber">📍 ${esc(applyName(item.note))}</span>`);
-  if (item.group) tags.push(`<span class="chip indigo">🗂 ${esc(applyName(item.group))}</span>`);
-  if (item.resp && item.respHeader) tags.push(`<span class="chip ok">👂 ${esc(item.respHeader)}</span>`);
-  if (tipInfo && tipInfo.hasTips) {
-    tags.push(`<button class="sit-chip-btn ${tipInfo.open ? 'on' : ''}" data-action="toggle-daytips">💡 Day 꿀팁 ${tipInfo.open ? '접기' : '보기'}</button>`);
-  }
-  return `<div class="situation-bar">
-    <div class="sit-main"><span class="sit-part part${item.part}">${part}</span><b>${esc(dayTxt)}</b></div>
-    ${tags.length ? `<div class="sit-tags">${tags.join('')}</div>` : ''}
-  </div>`;
+/* 현재 문장 부가 정보 — 기본은 한 줄 칩 스트립, 자세한 내용은 바텀시트로 연다 */
+function drillMetaChips(item, tipInfo) {
+  const d = state.drill;
+  const st = d.stage;
+  const plan = stagePlanOf(item);
+  const totalStages = plan.length;
+  const isFav = !!(store.progress[item.no] && store.progress[item.no].fav);
+  const isWrong = !!(store.progress[item.no] && store.progress[item.no].wrong);
+  const showTips = item.tips && item.tips.length && (st < totalStages || d.revealed || d.grade);
+  const bits = [];
+  bits.push(`<button class="chip-btn star ${isFav ? 'on' : ''}" data-action="toggle-star" aria-label="즐겨찾기">${isFav ? '⭐' : '☆'}</button>`);
+  bits.push(`<button class="chip-btn ${isWrong ? 'on' : ''}" data-action="toggle-wrong" aria-label="약점 표시">🔁</button>`);
+  if (tipInfo && tipInfo.hasDayTips) bits.push(`<button class="chip-btn amber" data-action="open-sheet" data-sheet="daytips">💡 Day 꿀팁</button>`);
+  if (showTips) bits.push(`<button class="chip-btn amber" data-action="open-sheet" data-sheet="tips">💡 표현 팁</button>`);
+  if (item.resp) bits.push(`<button class="chip-btn green" data-action="open-sheet" data-sheet="resp">👂 상대 대답</button>`);
+  if (item.speaker) bits.push(`<span class="chip brand">🗣 ${esc(item.speaker)}</span>`);
+  if (item.kw) bits.push(`<span class="chip brand">🏷 ${esc(applyName(item.kw))}</span>`);
+  if (item.note || item.group) bits.push(`<button class="chip-btn" data-action="open-sheet" data-sheet="context">📋 ${esc(applyName(item.note || item.group))}</button>`);
+  bits.push(`<button class="chip-btn ghost" data-action="next-sentence" aria-label="다음 문장으로 건너뛰기">⏭ 건너뛰기</button>`);
+  return `<div class="ds-meta" aria-label="문장 정보와 도움말">${bits.join('')}</div>`;
 }
 
-function renderDayTipsCard(item, d, tips) {
-  if (!tips || !tips.length || !d.dayTipsOpen) return '';
-  return `<div class="day-tips-card card">
-    <div class="dtc-head">
-      <span class="dtc-title">💡 ${fmtDay(item.part, item.day)} 꿀팁 · ${esc(item.dayTitle || '')}</span>
-      <button class="dtc-close" data-action="toggle-daytips">확인</button>
+/* 바텀시트 — Day 꿀팁 · 표현 팁 · 상대 대답 · 상황 메모 · 롤플레이 설정 */
+function renderSheet() {
+  const kind = state.sheet;
+  if (!kind) return '';
+  const it = drillItem();
+  let title = '', body = '';
+  if (kind === 'daytips' && state.drill && it) {
+    const dayRec = dayMap.get(it.part + '-' + it.day);
+    const tips = (dayRec && dayRec.tips) || [];
+    if (!tips.length) return '';
+    title = `💡 ${fmtDay(it.part, it.day)} 꿀팁 · ${esc(it.dayTitle || '')}`;
+    body = `<ul>${tips.map(t => `<li>${mdBold(applyName(t))}</li>`).join('')}</ul>`;
+  } else if (kind === 'tips' && state.drill && it) {
+    if (!it.tips || !it.tips.length) return '';
+    title = '💡 표현 팁';
+    body = `<ul>${it.tips.map(t => `<li>${mdBold(applyName(t))}</li>`).join('')}</ul>`;
+  } else if (kind === 'resp' && state.drill && it) {
+    title = `👂 ${esc(it.respHeader || '이런 대답이 들려올 거예요')}`;
+    body = `<div class="expr-badge resp"><span class="eb-ico">👂</span><div><b>${esc(it.respHeader || '이런 대답이 들려올 거예요')}</b><span> 이 문장은 내가 하는 말이 아니라 <b>상대방이 이어서 해올 대답</b>이에요. 듣고 바로 반응할 수 있게 익혀 둬요.</span></div></div>`;
+  } else if (kind === 'context' && state.drill && it) {
+    title = '📋 상황 메모';
+    const bits = [];
+    if (it.speaker) bits.push(`<div><b>🗣 말하는 사람</b> · ${esc(it.speaker)}</div>`);
+    if (it.kw) bits.push(`<div><b>🏷 주제</b> · ${esc(applyName(it.kw))}</div>`);
+    if (it.note) bits.push(`<div><b>📍 상황 메모</b><br>${esc(applyName(it.note))}</div>`);
+    if (it.group) bits.push(`<div><b>🗂 비슷한 상황</b><br>${esc(applyName(it.group))}</div>`);
+    body = bits.join('');
+  } else if (kind === 'setting' && state.roleplay) {
+    const scn = scnMap.get(state.roleplay.id);
+    if (!scn) return '';
+    title = '🏥 상황 설정';
+    body = `<div>${esc(applyName(scn.setting))}</div>`;
+  } else {
+    return '';
+  }
+  return `<div class="sheet-backdrop" data-action="close-sheet">
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="도움말">
+      <div class="sheet-head">
+        <div class="sheet-title">${title}</div>
+        <button class="sheet-close" data-action="close-sheet">닫기 ✕</button>
+      </div>
+      <div class="sheet-body">${body}</div>
     </div>
-    <ul class="dtc-list">${tips.map(t => `<li>${mdBold(applyName(t))}</li>`).join('')}</ul>
   </div>`;
 }
 
@@ -1429,37 +1487,25 @@ function renderDrill() {
   const dayKey = item.part + '-' + item.day;
   const dayRec = dayMap.get(dayKey);
   const dayTips = (dayRec && dayRec.tips) ? dayRec.tips : [];
-  // Day가 바뀌면(또는 첫 문장이면) Day 꿀팁 카드를 자동으로 열어 준다
-  if (d.dayTipsKey !== dayKey) {
-    d.dayTipsKey = dayKey;
-    d.dayTipsOpen = dayTips.length > 0;
-  }
-  const target = repTargetOf(item);
-  const reps = Math.min(d.reps || 0, target);
-  const repDone = reps >= target;
-  const repNow = repDone ? target : reps + 1;
   const plan = stagePlanOf(item);
   const totalStages = plan.length;
-  const isFav = !!(store.progress[item.no] && store.progress[item.no].fav);
-  const isWrong = !!(store.progress[item.no] && store.progress[item.no].wrong);
   const pct = Math.round((d.idx + 1) / d.nos.length * 100);
+  const dark = isDark();
+  const subParts = [partLong(item.part)];
+  if (item.dayTitle && !String(d.title).includes(item.dayTitle)) subParts.push(item.dayTitle);
   let h = `
-  <div class="drill-head">
+  <div class="drill-screen">
+  <div class="ds-head">
     <button class="icon-btn" data-action="exit-drill" aria-label="드릴 나가기">←</button>
-    <div class="drill-title-box">
-      <div class="drill-title">${esc(d.title)}</div>
-      <div class="drill-sub">${partLong(item.part)} · ${esc(item.dayTitle || '')}</div>
+    <div class="ds-title-box">
+      <div class="ds-title">${esc(d.title)}</div>
+      <div class="ds-sub">${esc(subParts.join(' · '))}</div>
     </div>
-    <button class="icon-btn star ${isFav ? 'on' : ''}" data-action="toggle-star" aria-label="즐겨찾기">${isFav ? '⭐' : '☆'}</button>
-    <button class="icon-btn ${isWrong ? 'on' : ''}" data-action="toggle-wrong" aria-label="약점 표시">🔁</button>
+    <span class="ds-count" aria-label="현재 문장">${d.idx + 1}/${d.nos.length}</span>
+    <button class="icon-btn" data-action="toggle-theme" aria-label="${dark ? '라이트 모드로 전환' : '다크 모드로 전환'}">${dark ? '☀️' : '🌙'}</button>
+    <span class="ds-progress"><i style="width:${pct}%"></i></span>
   </div>
-  <div class="drill-progress">
-    <div class="bar"><i style="width:${pct}%"></i></div>
-    <span class="count">${d.idx + 1} / ${d.nos.length}</span>
-    <button class="skip-btn" data-action="next-sentence" aria-label="다음 문장으로 건너뛰기">⏭ 건너뛰기</button>
-  </div>
-  ${renderSituationBar(item, { hasTips: dayTips.length > 0, open: !!d.dayTipsOpen })}
-  ${renderDayTipsCard(item, d, dayTips)}
+  ${drillMetaChips(item, { hasDayTips: dayTips.length > 0 })}
   <div class="stage-tabs" role="tablist" aria-label="드릴 단계" style="grid-template-columns:repeat(${totalStages},1fr)">
     ${plan.map(p => {
       const s = p.stage;
@@ -1474,7 +1520,7 @@ function renderDrill() {
   ${renderSentenceCard(item)}
   ${renderDrillControls(item)}
   ${d.grade ? renderDrillResult(item) : renderMicZone('drill')}
-  `;
+  </div>`;
   return h;
 }
 
@@ -1483,7 +1529,7 @@ function renderSentenceCard(item) {
   const st = d.stage;
   const finalTxt = applyName(item.final);
   const krTxt = applyName(item.kr || '');
-  const longCls = finalTxt.length > 70 ? ' long' : '';
+  const longCls = finalTxt.length > 140 ? ' long xlong' : (finalTxt.length > 70 ? ' long' : '');
   let html = '<div class="sentence-card card">';
   const target = repTargetOf(item);
   const reps = Math.min(d.reps || 0, target);
@@ -1495,14 +1541,6 @@ function renderSentenceCard(item) {
   const totalStages = plan.length;
   const sInfo = stageInfo(st, plan);
   html += `<div class="sc-top"><span class="stage-label">${sInfo.badge}</span><span class="rep-badge ${repDone ? 'done' : ''}" title="${esc(repTitle)}">🔁 반복 <b>${repNow}</b>/${target}${repDone ? ' ✓' : ''}</span></div>`;
-  // 표현 팁 / 의미 설명 배지 (kw · note · resp)
-  const exprBits = [];
-  if (item.kw) exprBits.push(`<span class="expr-kw" title="주제">${esc(applyName(item.kw))}</span>`);
-  if (item.note) exprBits.push(`<span class="expr-note" title="상황 메모">📍 ${esc(applyName(item.note))}</span>`);
-  if (exprBits.length) html += `<div class="expr-row">${exprBits.join('')}</div>`;
-  if (item.resp) {
-    html += `<div class="expr-badge resp"><span class="eb-ico">👂</span><div><b>${esc(item.respHeader || '이런 대답이 들려올 거예요')}</b><span> 이 문장은 내가 하는 말이 아니라 <b>상대방이 이어서 해올 대답</b>이에요. 듣고 바로 반응할 수 있게 익혀 둬요.</span></div></div>`;
-  }
 
   if (d.grade) {
     if (d.grade.mode === 'self') {
@@ -1546,9 +1584,6 @@ function renderSentenceCard(item) {
         html += `<div class="hint-box"><span class="hb-label">첫 글자 힌트</span><span lang="en">${esc(firstLetterHint(rawPrimary))}</span></div>`;
       }
     }
-  }
-  if (item.tips && item.tips.length && (st < totalStages || d.revealed || d.grade)) {
-    html += `<div class="tips-card"><span class="tc-label">💡 표현 팁</span><ul class="tips-box">${item.tips.map(t => `<li>${mdBold(applyName(t))}</li>`).join('')}</ul></div>`;
   }
   html += '</div>';
   return html;
@@ -1804,21 +1839,26 @@ function renderRoleplay() {
   const modelEn = applyName(t.model);
   const modelKr = applyName(t.modelKr);
   const mission = applyName(t.mission);
+  const dark = isDark();
   let h = `
-  <div class="rp-head">
+  <div class="rp-screen">
+  <div class="ds-head rp-head">
     <button class="icon-btn" data-action="back-scenarios" aria-label="시나리오 목록">←</button>
-    <div class="drill-title-box">
-      <div class="drill-title">${esc(scn.title)}</div>
-      <div class="drill-sub">${esc(scn.category)} · Turn ${r.turnIdx + 1} / ${total}</div>
+    <div class="ds-title-box">
+      <div class="ds-title">${esc(scn.title)}</div>
+      <div class="ds-sub">${esc(scn.category)}</div>
     </div>
+    <span class="ds-count" aria-label="현재 턴">Turn ${r.turnIdx + 1}/${total}</span>
+    <button class="icon-btn" data-action="toggle-theme" aria-label="${dark ? '라이트 모드로 전환' : '다크 모드로 전환'}">${dark ? '☀️' : '🌙'}</button>
   </div>
   <div class="rp-progress">${scn.turns.map((_, i) => `<span class="rp-dot ${i < r.turnIdx ? 'done' : (i === r.turnIdx ? 'now' : '')}"></span>`).join('')}</div>
-  <div class="rp-setting">🏥 ${esc(applyName(scn.setting))}</div>`;
-  if (r.log.length) {
-    h += `<div class="rp-log">`;
-    r.log.forEach((lg, i) => {
+  <button class="rp-setting" data-action="open-sheet" data-sheet="setting" aria-label="상황 설정 전체 보기">🏥 ${esc(applyName(scn.setting))}</button>
+  <div class="rp-body">
+  ${r.log.length ? `<button class="chip-btn ghost rp-log-toggle" data-action="rp-toggle-log">💬 이전 대화 ${r.log.length}개 ${r.logOpen ? '접기' : '보기'}</button>` : ''}
+  ${r.log.length && r.logOpen ? `<div class="rp-log">` +
+    r.log.map((lg, i) => {
       const tt = scn.turns[i];
-      h += `
+      return `
     <div class="rp-prev">
       <div class="rp-bubble">
         <div class="rb-avatar">${esc((scn.npcName || '?').slice(0, 1))}</div>
@@ -1826,10 +1866,8 @@ function renderRoleplay() {
       </div>
       <div class="rp-mine"><small>나의 대답</small><span lang="en">${esc(lg.text || '✅ 스스로 통과')}</span></div>
     </div>`;
-    });
-    h += `</div>`;
-  }
-  h += `<div class="rp-current">
+    }).join('') + `</div>` : ''}
+  <div class="rp-current">
     <div class="rp-npc">
       <div class="rb-avatar">${esc((scn.npcName || '?').slice(0, 1))}</div>
       <div class="rp-npc-main">
@@ -1858,9 +1896,10 @@ function renderRoleplay() {
         <div class="mb-kr">${esc(modelKr)}</div>
       </div>` : ''}
     </div>
+  </div>
+  </div>
+  ${r.grade ? renderRoleplayResult(scn, t, r.grade) : renderMicZone('rp')}
   </div>`;
-  if (r.grade) h += renderRoleplayResult(scn, t, r.grade);
-  else h += renderMicZone('rp');
   return h;
 }
 
@@ -1868,7 +1907,7 @@ function renderRoleplayResult(scn, t, g) {
   const r = state.roleplay;
   const isLast = r.turnIdx === scn.turns.length - 1;
   const passed = g.pass;
-  let h = `<div class="result ${passed ? 'pass' : 'fail'}" style="margin-top:12px">`;
+  let h = `<div class="result rp-result ${passed ? 'pass' : 'fail'}">`;
   h += `<div class="result-head"><div class="score">${g.mode === 'self' ? (passed ? '<small>통과</small>' : '<small>다시</small>') : `${g.matchedCount}<small>/${g.total}</small>`}</div><div class="verdict">${passed ? '통과! 👏' : '핵심 키워드를 더 넣어 보세요'}<small>${passed ? '핵심 키워드가 충분히 들어갔어요' : `통과 기준 핵심 키워드 ${g.need}/${g.total}개`}</small></div></div>`;
   h += `<div class="kw-hint">${t.keywords.map((grp, i) => `<span class="kw-chip ${g.matched[i] ? 'ok' : 'miss'}">${g.matched[i] ? '✓' : '○'} ${esc(applyName(grp[0]))}</span>`).join('')}</div>`;
   if (g.mode !== 'self' && g.spokenText) {
@@ -1990,6 +2029,7 @@ function onClick(e) {
     case 'tab': {
       const t = btn.dataset.tab;
       if (t !== state.tab) stopAllAudio();
+      state.sheet = null;
       state.tab = t;
       if (t === 'drill') state.autoKey = '';
       if (t === 'roleplay' && state.roleplay && state.roleplay.done) { /* keep completion screen */ }
@@ -2085,6 +2125,7 @@ function onClick(e) {
     /* ---- drill ---- */
     case 'exit-drill': {
       stopAllAudio();
+      state.sheet = null;
       state.drill = null;
       state.autoKey = '';
       render();
@@ -2160,6 +2201,19 @@ function onClick(e) {
     case 'toggle-daytips': {
       if (!d) break;
       d.dayTipsOpen = !d.dayTipsOpen;
+      render();
+      break;
+    }
+    case 'open-sheet': {
+      state.sheet = btn.dataset.sheet || '';
+      render();
+      break;
+    }
+    case 'close-sheet': {
+      // 시트 안쪽 클릭은 무시하고 바깥 배경·닫기 버튼만 닫는다
+      if (btn.classList.contains('sheet-backdrop') && e.target.closest && e.target.closest('.sheet')) break;
+      if (!state.sheet) break;
+      state.sheet = null;
       render();
       break;
     }
@@ -2247,6 +2301,7 @@ function onClick(e) {
       const id = btn.dataset.id;
       if (!scnMap.get(id)) break;
       stopAllAudio();
+      state.sheet = null;
       state.tab = 'roleplay';
       state.roleplay = makeRoleplay(id);
       state.autoKey = '';
@@ -2256,9 +2311,16 @@ function onClick(e) {
     }
     case 'back-scenarios': {
       stopAllAudio();
+      state.sheet = null;
       state.roleplay = null;
       render();
       window.scrollTo(0, 0);
+      break;
+    }
+    case 'rp-toggle-log': {
+      if (!r) break;
+      r.logOpen = !r.logOpen;
+      render();
       break;
     }
     case 'rp-speak-npc': {
@@ -2318,6 +2380,7 @@ function onClick(e) {
     case 'rp-restart': {
       if (!r) break;
       stopAllAudio();
+      state.sheet = null;
       state.roleplay = makeRoleplay(r.id);
       state.autoKey = '';
       render();
