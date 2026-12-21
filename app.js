@@ -7,7 +7,7 @@
    ========================================================================= */
 
 const PASS_RATE = 80;
-const FINAL_STAGE = 4; // 1 따라말하기 → 2 빈칸25% → 3 빈칸60% → 4 실전 인출
+const MAX_STAGES = 5; // 단어 수에 따라 2~5단계로 자동 조절 (≤5어:2 · 6~9어:3 · 10~13어:4 · ≥14어:5)
 const DATA_VERSION = 1;
 const STORE_KEY = 'nursespeak_v1';
 
@@ -312,27 +312,18 @@ function isContentChunk(ck, tokens) {
   return ts.some(t => !t.wildcard && isContentToken(t.w));
 }
 
-function makeBlanks(rawPrimary, seed, level) {
+function makeBlanks(rawPrimary, seed, pct) {
+  // pct: 이 단계에서 가릴 핵심 단어 비율(%). 같은 셔플 순서를 써서
+  // 단계가 올라갈수록 빈칸이 앞 단계 빈칸을 포함하며 점진적으로 늘어난다.
   const parsed = parseDisplay(rawPrimary);
   const eligible = [];
   parsed.chunks.forEach((ck, i) => { if (isContentChunk(ck, parsed.tokens)) eligible.push(i); });
   const c = eligible.length;
-  const lv = level === 'heavy' ? 'heavy' : 'light';
+  const p = Math.max(0, Math.min(95, Number(pct) || 25));
   let k = 0;
   if (c >= 1) {
-    if (lv === 'heavy') {
-      // 3단계: 핵심 단어의 약 55~65%를 빈칸으로 (짧은 연결어·기능어는 남김)
-      k = Math.round(c * 0.6);
-      if (c >= 4) k = Math.max(1, Math.min(c, k));
-      else k = Math.min(c, Math.max(1, k));
-    } else {
-      // 2단계: 핵심 단어 1~2개만 가볍게 (약 25~30%)
-      const target = Math.max(1, Math.round(c * 0.28));
-      const cap = Math.max(2, Math.floor(c * 0.31));
-      k = Math.min(target, cap);
-      if (c >= 2) k = Math.min(k, c - 1);
-      k = Math.max(1, k);
-    }
+    k = Math.round(c * p / 100);
+    k = Math.max(1, Math.min(c, k));
   }
   const rng = mulberry32(((seed || 1) * 2654435761 + 97) >>> 0);
   const idxs = eligible.slice();
@@ -340,9 +331,8 @@ function makeBlanks(rawPrimary, seed, level) {
     const j = Math.floor(rng() * (i + 1));
     const tmp = idxs[i]; idxs[i] = idxs[j]; idxs[j] = tmp;
   }
-  // 같은 셔플 순서를 쓰므로 3단계 빈칸은 2단계 빈칸을 포함한다 (점진적으로 늘어나는 난이도)
   const chosen = new Set(idxs.slice(0, k));
-  return { parsed, chosen, eligibleCount: c, blankCount: k, level: lv };
+  return { parsed, chosen, eligibleCount: c, blankCount: k, pct: p };
 }
 
 function firstLetterHint(alt) {
@@ -353,11 +343,46 @@ function firstLetterHint(alt) {
   }).join(' ');
 }
 
-/* ---------- target repetitions by sentence length ---------- */
-function wordCountForItem(finalRaw) {
+/* ---------- 단어 수 기반 가변 단계 (2~5단계) + 목표 반복 횟수 ---------- */
+function actualWordCount(finalRaw) {
+  // 공백 기준, 괄호 제외 실제 단어 수 (—/– 로 붙은 단어는 나눠서 셈, ___ 빈칸 자리표시자는 제외)
   const alts = getAlternatives(finalRaw);
-  const toks = normalizeTokens(alts[0] || finalRaw, { raw: true });
-  return toks.length;
+  let s = String(alts[0] == null ? '' : alts[0]);
+  s = s.replace(/_[_']*s?/g, ' ');
+  s = s.replace(/\([^)]*\)/g, ' ');
+  const parts = [];
+  s.split(/\s+/).forEach(tok => {
+    tok.split(/[—–]/).forEach(part => {
+      const clean = part.replace(/[^A-Za-z0-9가-힣]/g, '');
+      if (clean) parts.push(clean);
+    });
+  });
+  return parts.length;
+}
+function wordCountForItem(finalRaw) {
+  return actualWordCount(finalRaw);
+}
+function stageTemplateForWords(n) {
+  // 단계별 빈칸 비율(%) — 첫 단계는 0%(영어 음성), 마지막은 100%(한국어 음성·100% 가림)
+  if (n <= 5) return [0, 100];                              // 2단계
+  if (n <= 9) return [0, 40, 100];                           // 3단계
+  if (n <= 13) return [0, 25, 60, 100];                      // 4단계
+  return [0, 20, 45, 70, 100];                              // 5단계
+}
+function stagePlanOf(item) {
+  const words = item ? actualWordCount(item.final) : 0;
+  const pcts = stageTemplateForWords(words);
+  return pcts.map((pct, i) => ({
+    stage: i + 1, total: pcts.length, pct,
+    kind: i === 0 ? 'full' : (pct >= 100 ? 'korean' : 'blank')
+  }));
+}
+function stageInfo(st, plan) {
+  const total = plan.length;
+  const pct = plan[Math.min(Math.max(st, 1), total) - 1].pct;
+  if (st <= 1) return { short: '따라 말하기', tab: '따라말하기', badge: `1/${total}단계 · 0% 빈칸 (따라 말하기)` };
+  if (st >= total) return { short: '실전 인출', tab: '실전 인출', badge: `${total}/${total}단계 · 100% 가림 (실전 인출)` };
+  return { short: `${pct}% 빈칸`, tab: `${pct}% 빈칸`, badge: `${st}/${total}단계 · ${pct}% 빈칸` };
 }
 function repTargetForWords(n) {
   if (n <= 8) return 1;   // 짧은 문장: 1회 통과
@@ -366,7 +391,14 @@ function repTargetForWords(n) {
 }
 function repTargetOf(item) {
   if (!item) return 1;
-  return repTargetForWords(wordCountForItem(item.final));
+  return repTargetForWords(actualWordCount(item.final));
+}
+function itemComplete(no) {
+  const p = store.progress[no];
+  if (!p) return false;
+  const it = byNo.get(no);
+  if (!it) return p.best >= MAX_STAGES;
+  return p.best >= stagePlanOf(it).length;
 }
 
 /* ---------- roleplay keyword matching ---------- */
@@ -472,13 +504,15 @@ function pEnsure(no) {
 function recordAttempt(no, stage, passed, ratio, mode, opts) {
   const p = pEnsure(no);
   opts = opts || {};
+  const it = byNo.get(no);
+  const finalStage = it ? stagePlanOf(it).length : 2;
   p.attempts++; p.ts = Date.now();
   p.lastMatch = (mode === 'self') ? (passed ? 100 : 0) : ratio;
   if (passed) {
     p.wrong = false;
-    if (stage === FINAL_STAGE) {
-      // 최종 단계는 목표 반복 횟수를 모두 채워야 완료(best=FINAL_STAGE)
-      if (opts.complete) p.best = Math.max(p.best, FINAL_STAGE);
+    if (stage === finalStage) {
+      // 최종 단계는 목표 반복 횟수를 모두 채워야 완료(best=최종 단계)
+      if (opts.complete) p.best = Math.max(p.best, finalStage);
     } else if (stage > p.best) {
       p.best = stage;
     }
@@ -491,20 +525,21 @@ function recordAttempt(no, stage, passed, ratio, mode, opts) {
 function registerDrillAttempt(no, stage, passed, ratio, mode) {
   const d = state.drill;
   const item = byNo.get(no);
+  const finalStage = item ? stagePlanOf(item).length : 2;
   const target = repTargetOf(item);
   let complete = false;
   if (passed) {
-    if (stage === FINAL_STAGE) {
+    if (stage === finalStage) {
       d.reps = Math.min(target, (d.reps || 0) + 1);
       complete = d.reps >= target;
-      d.cleared[FINAL_STAGE] = complete;
+      d.cleared[finalStage] = complete;
     } else {
       d.cleared[stage] = true;
     }
   }
   recordAttempt(no, stage, passed, ratio, mode, { complete });
-  d.results.push({ no, stage, ratio, pass: passed, rep: stage === FINAL_STAGE ? (d.reps || 0) : null, complete });
-  return { target, reps: d.reps || 0, complete: complete };
+  d.results.push({ no, stage, ratio, pass: passed, rep: stage === finalStage ? (d.reps || 0) : null, complete });
+  return { target, reps: d.reps || 0, complete: complete, finalStage };
 }
 
 /* ---------- profile name substitution ---------- */
@@ -526,12 +561,7 @@ function applyName(text) {
 /* =========================================================================
    3. HELPERS (DOM)
    ========================================================================= */
-const STAGE_META = {
-  1: { badge: '1단계 · 따라 말하기 (빈칸 0%)', short: '따라 말하기', tab: '따라 말하기' },
-  2: { badge: '2단계 · 빈칸 드릴 (약 25~30%)', short: '빈칸 25%', tab: '빈칸 25%' },
-  3: { badge: '3단계 · 빈칸 드릴 (약 55~65%)', short: '빈칸 60%', tab: '빈칸 60%' },
-  4: { badge: '4단계 · 실전 인출 (100% 가림)', short: '실전 인출', tab: '실전 인출' }
-};
+// 단계 라벨은 문장 단어 수에 따라 달라진다 → stageInfo(st, stagePlanOf(item))
 
 function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -701,7 +731,7 @@ function makeDrill(title, nos, meta) {
   return Object.assign({
     title, nos, idx: 0, stage: 1, hint: false, revealed: false,
     grade: null, transcript: '', textMode: false, textDraft: '',
-    cleared: { 1: false, 2: false, 3: false, 4: false },
+    cleared: { 1: false, 2: false, 3: false, 4: false, 5: false },
     nonce: 0, done: false, results: [], kind: 'day', reps: 0,
     dayTipsOpen: true, dayTipsKey: ''
   }, meta || {});
@@ -921,7 +951,7 @@ function gradeActive(spokenText, mode) {
     g.mode = mode; g.spokenText = text;
     s.grade = g;
     g.repInfo = registerDrillAttempt(no, s.stage, g.pass, g.ratio, mode);
-    if (g.pass && s.stage === FINAL_STAGE && !g.repInfo.complete) {
+    if (g.pass && s.stage === g.repInfo.finalStage && !g.repInfo.complete) {
       toast(`반복 ${g.repInfo.reps}/${g.repInfo.target} 완료 · 한 번 더 말해 볼게요 🔁`);
     }
     render();
@@ -1006,7 +1036,9 @@ function drillSetStage(stage) {
 function drillNextStage() {
   const d = state.drill;
   if (!d) return;
-  if (d.stage < FINAL_STAGE) drillSetStage(d.stage + 1);
+  const item = drillItem();
+  const finalStage = item ? stagePlanOf(item).length : 1;
+  if (d.stage < finalStage) drillSetStage(d.stage + 1);
 }
 function drillNextSentence() {
   const d = state.drill;
@@ -1018,7 +1050,7 @@ function drillNextSentence() {
   if (d.idx < d.nos.length - 1) {
     d.idx++; d.stage = 1; d.grade = null; d.hint = false; d.revealed = false;
     d.transcript = ''; d.textMode = false; d.textDraft = ''; d.nonce++;
-    d.cleared = { 1: false, 2: false, 3: false, 4: false };
+    d.cleared = { 1: false, 2: false, 3: false, 4: false, 5: false };
     d.reps = 0;
     saveSessionPos();
     render();
@@ -1197,7 +1229,7 @@ function renderHomeDynamic() {
           <span class="chip">${fmtDay(it.part, it.day)}</span>
           ${it.dayTitle ? `<span class="chip ghost">${esc(it.dayTitle)}</span>` : ''}
           ${store.progress[it.no] && store.progress[it.no].wrong ? '<span class="chip bad">🔁 약점</span>' : ''}
-          ${store.progress[it.no] && store.progress[it.no].best >= FINAL_STAGE ? '<span class="chip ok">✓ 완료</span>' : ''}
+          ${itemComplete(it.no) ? '<span class="chip ok">✓ 완료</span>' : ''}
         </div>
       </li>`).join('')}
     </ul>
@@ -1213,7 +1245,7 @@ function renderHomeDynamic() {
     ${days.map(d => {
       const nos = dayIndex.get(d.part + '-' + d.day) || [];
       let done = 0;
-      for (const no of nos) { const p = store.progress[no]; if (p && p.best >= FINAL_STAGE) done++; }
+      for (const no of nos) { if (itemComplete(no)) done++; }
       const pct = nos.length ? Math.round(done / nos.length * 100) : 0;
       return `
       <button class="day-card" data-action="start-day" data-part="${d.part}" data-day="${d.day}">
@@ -1290,6 +1322,8 @@ function renderDrill() {
   const reps = Math.min(d.reps || 0, target);
   const repDone = reps >= target;
   const repNow = repDone ? target : reps + 1;
+  const plan = stagePlanOf(item);
+  const totalStages = plan.length;
   const isFav = !!(store.progress[item.no] && store.progress[item.no].fav);
   const isWrong = !!(store.progress[item.no] && store.progress[item.no].wrong);
   const pct = Math.round((d.idx + 1) / d.nos.length * 100);
@@ -1310,12 +1344,16 @@ function renderDrill() {
   </div>
   ${renderSituationBar(item, { hasTips: dayTips.length > 0, open: !!d.dayTipsOpen })}
   ${renderDayTipsCard(item, d, dayTips)}
-  <div class="stage-tabs" role="tablist" aria-label="드릴 단계">
-    ${[1, 2, 3, 4].map(s => `
+  <div class="stage-tabs" role="tablist" aria-label="드릴 단계" style="grid-template-columns:repeat(${totalStages},1fr)">
+    ${plan.map(p => {
+      const s = p.stage;
+      const info = stageInfo(s, plan);
+      return `
       <button class="stage-tab ${st === s ? 'active' : ''} ${d.cleared[s] ? 'cleared' : ''}" data-action="set-stage" data-stage="${s}">
         <span class="stage-num">${d.cleared[s] ? '✓' : s}</span>
-        <span>${STAGE_META[s].tab}</span>
-      </button>`).join('')}
+        <span>${info.tab}</span>
+      </button>`;
+    }).join('')}
   </div>
   ${renderSentenceCard(item)}
   ${renderDrillControls(item)}
@@ -1335,9 +1373,12 @@ function renderSentenceCard(item) {
   const reps = Math.min(d.reps || 0, target);
   const repDone = reps >= target;
   const repNow = repDone ? target : reps + 1;
-  const wc = wordCountForItem(item.final);
+  const wc = actualWordCount(item.final);
   const repTitle = `${wc}단어 문장 · 목표 반복 ${target}회 (8단어 이하 1회 · 9~13단어 2회 · 14단어 이상 3회)`;
-  html += `<div class="sc-top"><span class="stage-label">${STAGE_META[st].badge}</span><span class="rep-badge ${repDone ? 'done' : ''}" title="${esc(repTitle)}">🔁 반복 <b>${repNow}</b>/${target}${repDone ? ' ✓' : ''}</span></div>`;
+  const plan = stagePlanOf(item);
+  const totalStages = plan.length;
+  const sInfo = stageInfo(st, plan);
+  html += `<div class="sc-top"><span class="stage-label">${sInfo.badge}</span><span class="rep-badge ${repDone ? 'done' : ''}" title="${esc(repTitle)}">🔁 반복 <b>${repNow}</b>/${target}${repDone ? ' ✓' : ''}</span></div>`;
   // 표현 팁 / 의미 설명 배지 (kw · note · resp)
   const exprBits = [];
   if (item.kw) exprBits.push(`<span class="expr-kw" title="주제">${esc(applyName(item.kw))}</span>`);
@@ -1354,15 +1395,16 @@ function renderSentenceCard(item) {
       html += `<p class="sentence${longCls}" lang="en">${renderGradedChunks(d.grade)}</p>`;
       html += `<p class="kr-line">${esc(krTxt)}</p>`;
     }
-    if (st === FINAL_STAGE && d.revealed && d.grade.mode !== 'self') {
+    if (st >= totalStages && d.revealed && d.grade.mode !== 'self') {
       html += `<div class="hint-box"><span class="hb-label">정답 문장</span><span lang="en">${esc(finalTxt)}</span></div>`;
     }
   } else if (st === 1) {
     html += `<p class="sentence${longCls}" lang="en">${esc(finalTxt)}</p><p class="kr-line">${esc(krTxt)}</p>`;
-  } else if (st === 2 || st === 3) {
-    // 2·3단계: 가벼운 빈칸 → 촘촘한 빈칸
+  } else if (st < totalStages) {
+    // 중간 단계: 단계별 % 만큼 빈칸 (2단계 가볍게 → 3·4단계 촘촘하게)
+    const stagePct = plan[st - 1].pct;
     const rawPrimary = applyName(getAlternatives(item.final)[0] || item.final);
-    const { parsed, chosen } = makeBlanks(rawPrimary, item.no, st === 3 ? 'heavy' : 'light');
+    const { parsed, chosen } = makeBlanks(rawPrimary, item.no, stagePct);
     const chunksHtml = parsed.chunks.map((ck, i) => {
       if (chosen.has(i)) {
         return d.hint
@@ -1377,7 +1419,7 @@ function renderSentenceCard(item) {
       const words = parsed.chunks.filter((ck, i) => chosen.has(i)).map(ck => ck.text).join(', ');
       html += `<div class="hint-box"><span class="hb-label">힌트 · 빈칸 단어</span><span lang="en">${esc(words)}</span></div>`;
     }
-  } else { // stage 4: 한국어 뜻만 (100% 가림)
+  } else { // 마지막 단계: 한국어 뜻만 (100% 가림)
     if (d.revealed) {
       html += `<p class="sentence${longCls}" lang="en">${esc(finalTxt)}</p><p class="kr-line">${esc(krTxt)}</p>`;
     } else {
@@ -1389,7 +1431,7 @@ function renderSentenceCard(item) {
       }
     }
   }
-  if (item.tips && item.tips.length && (st !== FINAL_STAGE || d.revealed || d.grade)) {
+  if (item.tips && item.tips.length && (st < totalStages || d.revealed || d.grade)) {
     html += `<div class="tips-card"><span class="tc-label">💡 표현 팁</span><ul class="tips-box">${item.tips.map(t => `<li>${mdBold(applyName(t))}</li>`).join('')}</ul></div>`;
   }
   html += '</div>';
@@ -1423,6 +1465,8 @@ function renderDrillControls(item) {
   const d = state.drill;
   const st = d.stage;
   const rate = store.settings.rate;
+  const plan = stagePlanOf(item);
+  const totalStages = plan.length;
   const postGrade = !!d.grade || !!d.revealed;
   let h = '<div class="controls-row">';
   if (st === 1) {
@@ -1431,14 +1475,14 @@ function renderDrillControls(item) {
   } else if (postGrade) {
     h += `<button class="ctrl-btn" data-action="speak-sentence"><span>🔊</span>다시 듣기</button>`;
   } else {
-    // 2·3·4단계: 한국어 뜻 음성(ko-KR) 안내 → 영어로 말하기 (+ 작은 영어 힌트 듣기)
+    // 2단계~마지막: 한국어 뜻 음성(ko-KR) 안내 → 영어로 말하기 (+ 작은 영어 힌트 듣기)
     h += `<button class="ctrl-btn" data-action="speak-ko"><span>🇰🇷</span>뜻 듣기</button>`;
     h += `<button class="ctrl-btn mini" data-action="speak-english-hint"><span>🔊</span>영어 힌트 듣기</button>`;
   }
-  if ((st === 2 || st === 3) && !d.grade) {
+  if (st > 1 && st < totalStages && !d.grade) {
     h += `<button class="ctrl-btn ${d.hint ? 'on' : ''}" data-action="toggle-hint"><span>${d.hint ? '🙈' : '💡'}</span>${d.hint ? '힌트 숨기기' : '힌트 보기'}</button>`;
   }
-  if (st === FINAL_STAGE && !d.grade) {
+  if (st >= totalStages && !d.grade) {
     if (!d.revealed) {
       h += `<button class="ctrl-btn ${d.hint ? 'on' : ''}" data-action="toggle-hint"><span>💡</span>${d.hint ? '첫 글자 숨기기' : '첫 글자 힌트'}</button>`;
       h += `<button class="ctrl-btn" data-action="toggle-reveal"><span>👀</span>정답 보기</button>`;
@@ -1497,15 +1541,18 @@ function renderDrillResult(item) {
   const isLast = d.idx === d.nos.length - 1;
   const passed = g.pass;
   const target = repTargetOf(item);
-  const repInfo = g.repInfo || { target, reps: Math.min(d.reps || 0, target), complete: (d.reps || 0) >= target };
-  const repComplete = st === FINAL_STAGE ? repInfo.complete : true;
+  const plan = stagePlanOf(item);
+  const totalStages = plan.length;
+  const repInfo = g.repInfo || { target, reps: Math.min(d.reps || 0, target), complete: (d.reps || 0) >= target, finalStage: totalStages };
+  const isFinalStage = st >= totalStages;
+  const repComplete = isFinalStage ? repInfo.complete : true;
   let verdict, sub;
   if (g.mode === 'self') {
     verdict = passed ? '스스로 통과! 👍' : '다시!';
-    sub = '스스로 체크한 결과예요' + (st === FINAL_STAGE && passed ? ` · 반복 ${repInfo.reps}/${target}` : '');
+    sub = '스스로 체크한 결과예요' + (isFinalStage && passed ? ` · 반복 ${repInfo.reps}/${target}` : '');
   } else {
     verdict = passed ? (g.exactRatio >= 0.999 ? '완벽해요! 🎉' : '통과! 👏') : (g.exactRatio >= 0.5 ? '거의 다 왔어요!' : '다시 한 번!');
-    sub = passed ? `${g.matchedReq}/${g.reqCount} 단어 일치 · 통과 기준 ${PASS_RATE}%` + (st === FINAL_STAGE ? ` · 반복 ${repInfo.reps}/${target}` : '') : `${g.matchedReq}/${g.reqCount} 단어 일치 · 빨간 단어를 다시 말해 보세요`;
+    sub = passed ? `${g.matchedReq}/${g.reqCount} 단어 일치 · 통과 기준 ${PASS_RATE}%` + (isFinalStage ? ` · 반복 ${repInfo.reps}/${target}` : '') : `${g.matchedReq}/${g.reqCount} 단어 일치 · 빨간 단어를 다시 말해 보세요`;
   }
   let h = `<div class="result ${passed ? 'pass' : 'fail'}">`;
   h += `<div class="result-head"><div class="score">${g.mode === 'self' ? (passed ? '<small>통과</small>' : '<small>다시</small>') : `${g.ratio}<small>%</small>`}</div><div class="verdict">${verdict}<small>${sub}</small></div></div>`;
@@ -1516,13 +1563,13 @@ function renderDrillResult(item) {
     h += `<div class="extra-words">여분 단어: <span lang="en">${esc(g.extra.join(' '))}</span></div>`;
   }
   h += `<div class="result-actions">`;
-  if (passed && st < FINAL_STAGE) {
-    h += `<button class="btn primary big" data-action="next-stage">${st + 1}단계 · ${STAGE_META[st + 1].short} →</button>`;
+  if (passed && !isFinalStage) {
+    h += `<button class="btn primary big" data-action="next-stage">${st + 1}단계 · ${stageInfo(st + 1, plan).short} →</button>`;
     h += `<div class="row"><button class="btn soft" data-action="retry">🔁 다시 말하기</button><button class="btn ghost" data-action="next-sentence">다음 문장 건너뛰기</button></div>`;
-  } else if (passed && st === FINAL_STAGE && !repComplete) {
+  } else if (passed && isFinalStage && !repComplete) {
     h += `<button class="btn primary big" data-action="next-rep">🔁 한 번 더 말하기 · ${repInfo.reps + 1}/${target} 회차 →</button>`;
     h += `<div class="row"><button class="btn soft" data-action="next-sentence">다음 문장 건너뛰기</button></div>`;
-  } else if (passed && st === FINAL_STAGE) {
+  } else if (passed && isFinalStage) {
     h += `<button class="btn primary big" data-action="next-sentence">${isLast ? '드릴 결과 보기 🎉' : '다음 문장 →'}</button>`;
     h += `<div class="row"><button class="btn soft" data-action="retry">🔁 다시 말하기</button></div>`;
   } else {
@@ -1531,7 +1578,7 @@ function renderDrillResult(item) {
     h += `<button class="btn soft" data-action="toggle-text">⌨️ 텍스트로 체크</button>`;
     if (!d.revealed) {
       h += `<button class="btn soft" data-action="reveal">👀 정답 보기</button>`;
-    } else if (st < FINAL_STAGE) {
+    } else if (!isFinalStage) {
       h += `<button class="btn soft" data-action="next-stage">이해했어요 · ${st + 1}단계로 →</button>`;
     } else {
       h += `<button class="btn soft" data-action="next-sentence">${isLast ? '드릴 결과 보기' : '다음 문장으로 →'}</button>`;
@@ -1548,14 +1595,14 @@ function renderDrillSummary() {
   let done3 = 0, weakInSession = [];
   nos.forEach(no => {
     const p = store.progress[no];
-    if (p && p.best >= FINAL_STAGE) done3++;
+    if (itemComplete(no)) done3++;
     if (p && p.wrong) weakInSession.push(no);
   });
   const lastByNo = {};
   d.results.forEach(r => { if (typeof r.ratio === 'number' && !r.self) lastByNo[r.no] = r.ratio; });
   const ratios = Object.values(lastByNo);
   const avg = ratios.length ? Math.round(ratios.reduce((a, b) => a + b, 0) / ratios.length) : null;
-  const review = nos.filter(no => { const p = store.progress[no]; return !p || p.best < FINAL_STAGE || p.wrong; });
+  const review = nos.filter(no => { const p = store.progress[no]; return !p || !itemComplete(no) || p.wrong; });
   let h = `<div class="summary card">
     <div class="s-emoji">🎉</div>
     <h2>드릴 완료!</h2>
@@ -1732,7 +1779,7 @@ function renderSettings() {
   ];
   const preview = applyName("Hi, I'm Seongje—I'll be your nurse today till 7pm.");
   let doneSent = 0, weak = 0, fav = 0;
-  DATA.items.forEach(it => { const p = store.progress[it.no]; if (p) { if (p.best >= FINAL_STAGE) doneSent++; if (p.wrong) weak++; if (p.fav) fav++; } });
+  DATA.items.forEach(it => { const p = store.progress[it.no]; if (p) { if (itemComplete(it.no)) doneSent++; if (p.wrong) weak++; if (p.fav) fav++; } });
   const doneScn = SCEN.scenarios.filter(s => store.scenario[s.id] && store.scenario[s.id].done).length;
   const rate = store.settings.rate;
   return `
@@ -1777,7 +1824,7 @@ function renderSettings() {
       <h3>📊 이 기기의 진도</h3>
       <p class="set-desc">진도·오답·즐겨찾기는 이 브라우저(기기)에만 저장돼요. 링크를 공유해도 서로 섞이지 않아요.</p>
       <div class="data-stats">
-        <div class="ds-item"><b>${doneSent} / ${DATA.items.length}</b><span>4단계 완료 문장</span></div>
+        <div class="ds-item"><b>${doneSent} / ${DATA.items.length}</b><span>마지막 단계 완료 문장</span></div>
         <div class="ds-item"><b>${weak}</b><span>약점·오답 문장</span></div>
         <div class="ds-item"><b>${fav}</b><span>즐겨찾기 문장</span></div>
         <div class="ds-item"><b>${doneScn} / ${SCEN.scenarios.length}</b><span>완료 시나리오</span></div>
@@ -1788,11 +1835,11 @@ function renderSettings() {
     <div class="card set-card">
       <h3>📖 사용 안내</h3>
       <ul class="guide-list">
-        <li><b>1단계 (빈칸 0%)</b> — 전체 문장을 보고 영어 음성(en-US)을 먼저 들은 뒤 따라 말해요. 원어민 음성은 0.8x/1x/1.2x로 조절해요.</li>
-        <li><b>2단계 (빈칸 약 25~30%)</b> — 핵심 단어 1~2개만 가볍게 <b>____</b>로 가려져요. 이제부터는 영어 음성 대신 <b>한국어 뜻 음성(ko-KR)</b>을 먼저 듣고, 끝나면 마이크가 자동으로 켜져 영어로 말해요.</li>
-        <li><b>3단계 (빈칸 약 55~65%)</b> — 핵심 표현 대부분이 빈칸이 돼요(짧은 연결어·기능어만 남음). 한국어 뜻 음성을 먼저 듣고 영어로 말해요.</li>
-        <li><b>4단계 (100% 가림 · 실전 인출)</b> — 한국어 뜻만 보고 전체 문장을 영어로 말해요. 한국어 안내가 끝나면 마이크가 자동으로 대기하고, 막히면 <b>첫 글자 힌트 · 영어 힌트 듣기</b>를 써요. (🇰🇷 한국어 안내 ON/OFF 토글)</li>
-        <li><b>반복 횟수 자동 조정</b> — 문장 길이에 따라 4단계 목표 통과 횟수가 정해져요(8단어 이하 1회 · 9~13단어 2회 · 14단어 이상 3회). <b>1/2</b>처럼 진행 배지가 보이고, 언제든 <b>⏭ 건너뛰기</b>로 다음 문장으로 넘어갈 수 있어요.</li>
+        <li><b>단어 수에 따라 2~5단계 자동 구성</b> — 5단어 이하 <b>2단계</b>(0% → 100%) · 6~9단어 <b>3단계</b>(0% → 40% → 100%) · 10~13단어 <b>4단계</b>(0% → 25% → 60% → 100%) · 14단어 이상 <b>5단계</b>(0% → 20% → 45% → 70% → 100%).</li>
+        <li><b>1단계 (0% 빈칸)</b> — 전체 문장을 보고 영어 음성(en-US)을 먼저 들은 뒤 따라 말해요. 원어민 음성은 0.8x/1x/1.2x로 조절해요.</li>
+        <li><b>중간 빈칸 단계</b> — 단계가 올라갈수록 빈칸이 점점 늘어나요(앞 단계 빈칸을 포함). 영어 음성 대신 <b>한국어 뜻 음성(ko-KR)</b>을 먼저 듣고, 끝나면 마이크가 자동으로 켜져 영어로 말해요.</li>
+        <li><b>마지막 단계 (100% 가림 · 실전 인출)</b> — 한국어 뜻만 보고 전체 문장을 영어로 말해요. 한국어 안내가 끝나면 마이크가 자동으로 대기하고, 막히면 <b>첫 글자 힌트 · 영어 힌트 듣기</b>를 써요. (🇰🇷 한국어 안내 ON/OFF 토글)</li>
+        <li><b>반복 횟수 자동 조정</b> — 문장 길이에 따라 마지막 단계 목표 통과 횟수가 정해져요(8단어 이하 1회 · 9~13단어 2회 · 14단어 이상 3회). <b>1/2</b>처럼 진행 배지가 보이고, 언제든 <b>⏭ 건너뛰기</b>로 다음 문장으로 넘어갈 수 있어요.</li>
         <li>드릴 중간중간 <b>💡 Day 꿀팁 · 표현 팁 · 📍 상황 메모 · 👂 상대 대답</b> 카드로 표현 설명을 함께 보여줘요.</li>
         <li>마이크 채점은 맞은 단어 <b>초록</b>, 빠진 단어 <b>빨강</b>으로 표시하고 일치율이 80% 이상이면 통과예요.</li>
         <li>조용한 곳에서는 <b>✅ 알아요 / 🔁 다시</b>나 <b>⌨️ 텍스트로 체크</b>를 써도 돼요.</li>
@@ -2262,6 +2309,6 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     normalizeTokens, withinOneEdit, tokMatch, getAlternatives, getGradedAlternatives, parseDisplay, alignTokens,
     gradeDrill, makeBlanks, firstLetterHint, matchKeywordGroups, cleanForSpeech, isContentChunk, isContentToken,
-    wordCountForItem, repTargetForWords, repTargetOf
+    wordCountForItem, actualWordCount, stageTemplateForWords, stagePlanOf, stageInfo, repTargetForWords, repTargetOf
   };
 }
