@@ -312,27 +312,145 @@ function isContentChunk(ck, tokens) {
   return ts.some(t => !t.wildcard && isContentToken(t.w));
 }
 
-function makeBlanks(rawPrimary, seed, pct) {
-  // pct: 이 단계에서 가릴 핵심 단어 비율(%). 같은 셔플 순서를 써서
-  // 단계가 올라갈수록 빈칸이 앞 단계 빈칸을 포함하며 점진적으로 늘어난다.
+/* ---------- 빈칸 마스킹: 의미 핵심 구문(청크) 단위로 연속 가림 ---------- */
+const QUESTION_WORDS = new Set(['where', 'when', 'what', 'why', 'who', 'whom', 'whose', 'which', 'how']);
+const AUX_CUES = new Set(['do', 'does', 'did', 'is', 'are', 'am', 'was', 'were', 'can', 'could', 'would', 'will', 'should', 'may', 'might', 'shall', 'have', 'has', 'had']);
+const CLAUSE_BREAK_BEFORE = new Set(['and', 'but', 'or', 'because', 'so', 'then', 'if', 'while', 'until', 'unless', 'although', 'though']);
+const PREP_BREAK_BEFORE = new Set(['to', 'for', 'with', 'of', 'in', 'on', 'at', 'from', 'by', 'about', 'into', 'onto', 'over', 'under', 'after', 'before', 'between', 'through', 'during', 'without', 'within', 'against', 'along', 'across', 'around', 'near', 'like', 'per', 'than']);
+
+/* 문장 앞쪽의 도입부·인사말·호칭(Excuse me, / Hi, / Sorry, / Actually, / By the way, / Dr. Kim,)을 찾아
+   초반 단계에서는 뼈대로 남긴다. */
+function openerChunkCount(parsed) {
+  const chunks = parsed.chunks || [];
+  const GREET = /^(excuse me|hi|hello|hey|sorry|actually|by the way|good morning|good afternoon|good evening|well|okay|ok|yes|yeah|oh|um|uh|alright|right|so|and|thanks|thank you)$/;
+  const TITLE = /^(dr|doctor|mr|mrs|ms|miss|nurse)\.?\s+[a-z]+$/;
+  const norm = (s) => s.replace(/[()]/g, '').replace(/[,.;:!?—–"'“”]+/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+  let best = 0;
+  const maxK = Math.min(chunks.length - 1, 4);
+  for (let k = 1; k <= maxK; k++) {
+    const t = norm(chunks.slice(0, k).map(c => c.text).join(' '));
+    if (!t) continue;
+    if (GREET.test(t) || TITLE.test(t)) best = k;
+  }
+  return best;
+}
+
+function chunkTokenWords(ck, tokens) {
+  return tokens.slice(ck.tStart, ck.tEnd).map(t => t.w).filter(w => w && w !== '__wild__');
+}
+
+/* 구두점·접속사·전치사 경계로 '의미 구문 덩어리'를 나눈다. */
+function segmentMaskPhrases(chunks, from, to, tokens) {
+  const out = [];
+  let cur = [];
+  const flush = () => { if (cur.length) { out.push(cur); cur = []; } };
+  for (let i = from; i < to; i++) {
+    const ck = chunks[i];
+    if (ck.optional || ck.wildcard) continue;
+    const ws = chunkTokenWords(ck, tokens);
+    const first = ws[0] || '';
+    const ends = /[,.;:!?]["')\]]*$/.test(ck.text) || /[—–]$/.test(ck.text);
+    if (cur.length >= 2 && cur.length <= 8 && CLAUSE_BREAK_BEFORE.has(first)) flush();
+    else if (cur.length >= 4 && PREP_BREAK_BEFORE.has(first)) flush();
+    cur.push(i);
+    if (ends || cur.length >= 8) flush();
+  }
+  flush();
+  return out;
+}
+
+/* 구문 덩어리의 의미 전달 비중: 의문사·조동사·수치·임상 약어·긴 내용어일수록 높다. */
+function scoreMaskPhrase(idxs, chunks, tokens) {
+  let w = 0, isQ = false, firstWord = '';
+  idxs.forEach((ci, n) => {
+    const ck = chunks[ci];
+    const ws = chunkTokenWords(ck, tokens);
+    if (n === 0 && ws.length) firstWord = ws[0];
+    ws.forEach(t => {
+      if (/^\d/.test(t)) w += 2.5;
+      else if (QUESTION_WORDS.has(t)) { w += 3.2; isQ = true; }
+      else if (AUX_CUES.has(t)) w += 1.2;
+      else if (CLINICAL_SHORT.has(t)) w += 2.2;
+      else if (FUNCTION_WORDS.has(t)) w += 0.25;
+      else if (/^[a-z]+$/.test(t)) w += t.length >= 6 ? 2.2 : (t.length >= 4 ? 1.8 : 1.4);
+      else w += 0.5;
+    });
+    if (/\?\s*["')\]]*$/.test(ck.text)) isQ = true;
+  });
+  if (isQ || (idxs.length >= 2 && AUX_CUES.has(firstWord))) w += 2.5;
+  return w;
+}
+
+function makeBlanks(rawPrimary, seed, pct, opts) {
+  // pct: 이 단계에서 가릴 분량(%). 무작위로 띄엄띄엄 고르지 않고
+  // 1) 문장 앞 도입부·인사말은 뼈대로 남기고
+  // 2) 뒤쪽의 핵심 구문(의문사·동사구·목적어·수치 덩어리)에서 시작해
+  // 3) 앞쪽(연속된 인접 단어)으로 한 단어씩 빈칸 덩어리를 넓혀 간다.
+  //    같은 확장 순서를 쓰므로 단계가 올라가면 이전 빈칸은 그대로 유지된 채
+  //    연속된 빈칸 덩어리만 점점 커진다.
   const parsed = parseDisplay(rawPrimary);
-  const eligible = [];
-  parsed.chunks.forEach((ck, i) => { if (isContentChunk(ck, parsed.tokens)) eligible.push(i); });
-  const c = eligible.length;
+  const chunks = parsed.chunks, tokens = parsed.tokens;
   const p = Math.max(0, Math.min(95, Number(pct) || 25));
-  let k = 0;
-  if (c >= 1) {
-    k = Math.round(c * p / 100);
-    k = Math.max(1, Math.min(c, k));
+  const openerEnd = openerChunkCount(parsed);
+  const core = segmentMaskPhrases(chunks, openerEnd, chunks.length, tokens)
+    .map(idxs => ({ idx: idxs, weight: scoreMaskPhrase(idxs, chunks, tokens) }));
+  const openerIdx = [];
+  for (let i = 0; i < openerEnd; i++) { if (!chunks[i].optional && !chunks[i].wildcard) openerIdx.push(i); }
+
+  // 1) 구문 우선순위: 가장 중요한 구문(뒤쪽 동점 우선)에서 시작해 이웃 구문으로 확장(앞쪽 우선)
+  const order = [];
+  let seedLen = 0;
+  if (core.length) {
+    let seedI = 0;
+    for (let i = 1; i < core.length; i++) {
+      if (core[i].weight >= core[seedI].weight - 1e-9) seedI = i;
+    }
+    let L = seedI, R = seedI;
+    order.push({ ph: core[seedI], dir: -1 }); // 핵심 구문은 뒤에서 앞으로
+    seedLen = core[seedI].idx.length;
+    while (L > 0 || R < core.length - 1) {
+      const left = L > 0 ? core[L - 1] : null;
+      const right = R < core.length - 1 ? core[R + 1] : null;
+      if (left && right) {
+        if (left.weight >= right.weight - 1e-9) { L--; order.push({ ph: core[L], dir: -1 }); } // 앞쪽 우선
+        else { R++; order.push({ ph: core[R], dir: 1 }); }
+      } else if (left) { L--; order.push({ ph: core[L], dir: -1 }); }
+      else { R++; order.push({ ph: core[R], dir: 1 }); }
+    }
   }
-  const rng = mulberry32(((seed || 1) * 2654435761 + 97) >>> 0);
-  const idxs = eligible.slice();
-  for (let i = idxs.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    const tmp = idxs[i]; idxs[i] = idxs[j]; idxs[j] = tmp;
+  if (openerIdx.length) order.push({ ph: { idx: openerIdx, weight: 0 }, dir: -1 });
+
+  // 2) 구문 순서를 '문장에서 연속으로 이어지는 단어(청크) 순서'로 펼친다
+  const seq = [];
+  for (const o of order) {
+    const arr = o.ph.idx.slice();
+    if (o.dir < 0) arr.reverse();
+    for (const ci of arr) seq.push(ci);
   }
-  const chosen = new Set(idxs.slice(0, k));
-  return { parsed, chosen, eligibleCount: c, blankCount: k, pct: p };
+  const total = seq.length;
+  if (!total) return { parsed, chosen: new Set(), eligibleCount: 0, blankCount: 0, pct: p };
+
+  // 3) 단계별 최소 가림 수: 2단계 ≥2단어(그리고 핵심 구문은 통째로),
+  //    3단계 이상은 직전 단계보다 최소 2단어 이상 더 가린다.
+  const kForStage = (s, pctS, prev) => {
+    let k = Math.max(2, Math.round(total * pctS / 100));
+    if (s <= 2) k = Math.max(k, seedLen);
+    else k = Math.max(k, prev + 2);
+    return Math.min(total, k);
+  };
+  let k;
+  if (opts && opts.stage && opts.plan) {
+    let prevK = 0;
+    for (const pl of opts.plan) {
+      if (pl.kind !== 'blank' || pl.stage > opts.stage) continue;
+      prevK = kForStage(pl.stage, pl.pct, prevK);
+    }
+    k = prevK;
+  } else {
+    k = kForStage(2, p, 0);
+  }
+  const chosen = new Set(seq.slice(0, k));
+  return { parsed, chosen, eligibleCount: total, blankCount: chosen.size, pct: p };
 }
 
 function firstLetterHint(alt) {
@@ -430,12 +548,203 @@ function cleanForSpeech(raw) {
   let s = String(raw == null ? '' : raw);
   const alts = getAlternatives(s);
   s = alts[0] || s;
-  s = s.replace(/\([^)]*\)/g, ' ');
+  // 괄호: 대안(=...)·한글 주석은 버리고, 말에 필요한 괄호 속 단어는 자연스럽게 살린다
+  // ex) "Hello, (I'm) sorry" → "Hello, I'm sorry" / "q3 (= q3h = every three hours)" → 버림
+  s = s.replace(/\(([^)]*)\)/g, (m, inner) => {
+    const t = String(inner || '').trim();
+    if (!t) return ' ';
+    if (/^[=~]/.test(t)) return ' ';
+    if (/[가-힣]/.test(t) && !/[A-Za-z]/.test(t)) return ' ';
+    return ' ' + t.replace(/[=~]/g, ' ') + ' ';
+  });
   s = s.replace(/_+/g, ' something ');
   s = s.replace(/\[병동\]/g, ' the unit ');
+  s = s.replace(/\[([^\]]*)\]/g, ' the medication ');
+  // 숫자/숫자(혈압 89/57 등)는 "over", 나머지 슬래시는 쉼표로 끊어 읽는다
+  s = s.replace(/(\d)\s*\/\s*(\d)/g, '$1 over $2');
+  s = s.replace(/\s*\/\s*/g, ', ');
   s = s.replace(/\s*[—–]\s*/g, ', ');
+  s = s.replace(/\s*=\s*/g, ', ');
   s = s.replace(/\s+/g, ' ').trim();
+  s = s.replace(/\s+([.,!?;:])/g, '$1');
   return s;
+}
+
+/* ---------- 단어 탭 → 미국식 발음기호(IPA) + 단어 듣기 ---------- */
+const IPA_MAP = {
+  // 약물·임상 핵심어
+  'penicillin': '/ˌpɛnɪˈsɪlɪn/', 'acetaminophen': '/əˌsiːtəˈmɪnəfən/', 'ibuprofen': '/ˌaɪbjuˈproʊfən/',
+  'heparin': '/ˈhɛpərɪn/', 'insulin': '/ˈɪnsəlɪn/', 'morphine': '/ˈmɔːrfiːn/', 'fentanyl': '/ˈfɛntənɪl/',
+  'norepinephrine': '/ˌnɔːrɛpɪˈnɛfrɪn/', 'epinephrine': '/ˌɛpɪˈnɛfrɪn/', 'levophed': '/ˈlɛvoʊfɛd/',
+  'amiodarone': '/əˈmɪoʊdəroʊn/', 'vancomycin': '/ˌvæŋkoʊˈmaɪsɪn/', 'lasix': '/ˈleɪsɪks/',
+  'furosemide': '/fjʊˈroʊsəmaɪd/', 'atropine': '/ˈætrəpiːn/', 'dopamine': '/ˈdoʊpəmiːn/',
+  'dobutamine': '/doʊˈbjuːtəmiːn/', 'propofol': '/ˈproʊpəfɔːl/', 'midazolam': '/mɪˈdæzəˌlæm/',
+  'ondansetron': '/ɑːnˈdænsətrɑːn/', 'dilaudid': '/daɪˈlɔːdɪd/', 'hydromorphone': '/ˌhaɪdroʊˈmɔːrfoʊn/',
+  'vasopressor': '/ˌveɪzoʊˈprɛsər/', 'anticoagulant': '/ˌæntikoʊˈæɡjələnt/', 'antibiotic': '/ˌæntibaɪˈɑːtɪk/',
+  'antihypertensive': '/ˌæntihaɪpərˈtɛnsɪv/', 'analgesic': '/ˌænəlˈdʒiːzɪk/', 'antipyretic': '/ˌæntipaɪˈrɛtɪk/',
+  'laxative': '/ˈlæksətɪv/', 'diuretic': '/ˌdaɪjʊˈrɛtɪk/', 'sedation': '/sɪˈdeɪʃən/',
+  'antibiotics': '/ˌæntibaɪˈɑːtɪks/', 'medications': '/ˌmɛdɪˈkeɪʃənz/', 'medication': '/ˌmɛdɪˈkeɪʃən/',
+  // 신체·활력징후·호흡→심장
+  'hypertension': '/ˌhaɪpərˈtɛnʃən/', 'hypotension': '/ˌhaɪpoʊˈtɛnʃən/', 'tachycardia': '/ˌtækɪˈkɑːrdiə/',
+  'bradycardia': '/ˌbrædɪˈkɑːrdiə/', 'arrhythmia': '/əˈrɪðmiə/', 'fibrillation': '/ˌfɪbrɪˈleɪʃən/',
+  'defibrillator': '/diːˈfɪbrɪleɪtər/', 'syncope': '/ˈsɪŋkəpi/', 'seizure': '/ˈsiːʒər/',
+  'respiration': '/ˌrɛspəˈreɪʃən/', 'respiratory': '/ˈrɛspərətɔːri/', 'saturation': '/ˌsætʃəˈreɪʃən/',
+  'oxygen': '/ˈɑːksɪdʒən/', 'pneumonia': '/nuːˈmoʊnjə/', 'dyspnea': '/dɪspˈniːə/',
+  'apnea': '/ˈæpniə/', 'tachypnea': '/ˌtækɪpˈniːə/', 'orthopnea': '/ɔːrˈθɑːpniə/',
+  'ventilation': '/ˌvɛntɪˈleɪʃən/', 'intubation': '/ˌɪntuˈbeɪʃən/', 'extubation': '/ˌɛkstuˈbeɪʃən/',
+  'tracheostomy': '/ˌtreɪkiˈɑːstəmi/', 'bronchoscopy': '/brɑːŋˈkɑːskəpi/', 'spirometer': '/spaɪˈrɑːmɪtər/',
+  'nebulizer': '/ˈnɛbjəlaɪzər/', 'wheezing': '/ˈwiːzɪŋ/', 'crackles': '/ˈkrækəlz/',
+  'auscultation': '/ˌɔːskəlˈteɪʃən/', 'auscultate': '/ˈɔːskəlteɪt/', 'palpation': '/pælˈpeɪʃən/',
+  'edema': '/ɪˈdiːmə/', 'ascites': '/əˈsaɪtiːz/', 'cyanosis': '/ˌsaɪəˈnoʊsɪs/',
+  'diaphoresis': '/ˌdaɪəfəˈriːsɪs/', 'erythema': '/ˌɛrɪˈθiːmə/', 'ischemia': '/ɪˈskiːmiə/',
+  'infarction': '/ɪnˈfɑːrkʃən/', 'embolism': '/ˈɛmbəˌlɪzəm/', 'thrombosis': '/θrɑːmˈboʊsɪs/',
+  // 검사·시술·접근
+  'catheter': '/ˈkæθətər/', 'catheterization': '/ˌkæθətərɪˈzeɪʃən/', 'infusion': '/ɪnˈfjuːʒən/',
+  'injection': '/ɪnˈdʒɛkʃən/', 'cannula': '/ˈkænjələ/', 'peripheral': '/pəˈrɪfərəl/',
+  'intravenous': '/ˌɪntrəˈviːnəs/', 'intramuscular': '/ˌɪntrəˈmʌskjələr/', 'subcutaneous': '/ˌsʌbkjuˈteɪniəs/',
+  'oral': '/ˈɔːrəl/', 'topical': '/ˈtɑːpɪkəl/', 'phlebotomy': '/flɪˈbɑːtəmi/',
+  'venipuncture': '/ˈvɛnɪpʌŋktʃər/', 'colonoscopy': '/ˌkoʊləˈnɑːskəpi/', 'endoscopy': '/ɛnˈdɑːskəpi/',
+  'procedure': '/prəˈsiːdʒər/', 'anesthesia': '/ˌænəsˈθiːʒə/', 'anesthetic': '/ˌænəsˈθɛtɪk/',
+  'surgery': '/ˈsɜːrdʒəri/', 'postoperative': '/ˌpoʊstˈɑːpərətɪv/', 'preoperative': '/ˌpriːˈɑːpərətɪv/',
+  'specimen': '/ˈspɛsɪmən/', 'laboratory': '/ˈlæbrətɔːri/', 'urinalysis': '/ˌjʊrəˈnæləsɪs/',
+  'prescription': '/prɪˈskrɪpʃən/', 'dosage': '/ˈdoʊsɪdʒ/', 'refill': '/ˈriːfɪl/',
+  'hemoglobin': '/ˈhiːməɡloʊbɪn/', 'hematocrit': '/hɪˈmætəkrɪt/', 'potassium': '/pəˈtæsiəm/',
+  'sodium': '/ˈsoʊdiəm/', 'magnesium': '/mæɡˈniːziəm/', 'calcium': '/ˈkælsiəm/',
+  'glucose': '/ˈɡluːkoʊs/', 'chloride': '/ˈklɔːraɪd/', 'bicarbonate': '/baɪˈkɑːrbənət/',
+  'creatinine': '/kriˈætəniːn/', 'albumin': '/ælˈbjuːmɪn/', 'bilirubin': '/ˌbɪlɪˈruːbɪn/',
+  // 증상·질환·손상
+  'allergy': '/ˈælərdʒi/', 'allergies': '/ˈælərdʒiz/', 'nausea': '/ˈnɔːziə/', 'nauseous': '/ˈnɔːʃəs/',
+  'diarrhea': '/ˌdaɪəˈriːə/', 'vomiting': '/ˈvɑːmɪtɪŋ/', 'vomit': '/ˈvɑːmɪt/',
+  'dehydration': '/ˌdiːhaɪˈdreɪʃən/', 'constipation': '/ˌkɑːnstəˈpeɪʃən/', 'incontinence': '/ɪnˈkɑːntɪnəns/',
+  'hemorrhage': '/ˈhɛmərɪdʒ/', 'sepsis': '/ˈsɛpsɪs/', 'septic': '/ˈsɛptɪk/', 'infection': '/ɪnˈfɛkʃən/',
+  'inflammation': '/ˌɪnfləˈmeɪʃən/', 'fracture': '/ˈfræktʃər/', 'dislocation': '/ˌdɪsləˈkeɪʃən/',
+  'laceration': '/ˌlæsəˈreɪʃən/', 'contusion': '/kənˈtuːʒən/', 'hematoma': '/ˌhiːməˈtoʊmə/',
+  'symptom': '/ˈsɪmptəm/', 'diagnosis': '/ˌdaɪəɡˈnoʊsɪs/', 'prognosis': '/prɑːɡˈnoʊsɪs/',
+  'assessment': '/əˈsɛsmənt/', 'admission': '/ədˈmɪʃən/', 'discharge': '/ˈdɪstʃɑːrdʒ/',
+  // 병원·행정·일상
+  'schedule': '/ˈskɛdʒuːl/', 'emergency': '/ɪˈmɜːrdʒənsi/', 'ambulance': '/ˈæmbjələns/',
+  'orientation': '/ˌɔːriɛnˈteɪʃən/', 'preceptor': '/prɪˈsɛptər/', 'residency': '/ˈrɛzɪdənsi/',
+  'resident': '/ˈrɛzɪdənt/', 'physician': '/fɪˈzɪʃən/', 'pharmacist': '/ˈfɑːrməsɪst/',
+  'pharmacy': '/ˈfɑːrməsi/', 'insurance': '/ɪnˈʃʊrəns/', 'authorization': '/ˌɔːθərɪˈzeɪʃən/',
+  'consent': '/kənˈsɛnt/', 'comfortable': '/ˈkʌmftərbəl/', 'restroom': '/ˈrɛstruːm/',
+  'cafeteria': '/ˌkæfəˈtɪriə/', 'elevator': '/ˈɛləveɪtər/', 'temperature': '/ˈtɛmprətʃər/',
+  'pressure': '/ˈprɛʃər/', 'breathing': '/ˈbriːðɪŋ/', 'rhythm': '/ˈrɪðəm/',
+  // 일상·병동 기본어
+  'please': '/pliːz/', 'sorry': '/ˈsɑːri/', 'excuse': '/ɪkˈskjuːz/', 'thank': '/θæŋk/', 'thanks': '/θæŋks/',
+  'hello': '/həˈloʊ/', 'today': '/təˈdeɪ/', 'tomorrow': '/təˈmɑːroʊ/', 'minute': '/ˈmɪnɪt/', 'minutes': '/ˈmɪnɪts/',
+  'water': '/ˈwɔːtər/', 'doctor': '/ˈdɑːktər/', 'nurse': '/nɜːrs/', 'patient': '/ˈpeɪʃənt/', 'room': '/ruːm/',
+  'pain': '/peɪn/', 'blood': '/blʌd/', 'hear': '/hɪr/', 'understand': '/ˌʌndərˈstænd/', 'repeat': '/rɪˈpiːt/',
+  'again': '/əˈɡɛn/', 'moment': '/ˈmoʊmənt/', 'question': '/ˈkwɛstʃən/', 'answer': '/ˈænsər/', 'phone': '/foʊn/',
+  'first': '/fɜːrst/', 'work': '/wɜːrk/', 'hour': '/aʊər/', 'morning': '/ˈmɔːrnɪŋ/', 'night': '/naɪt/',
+  'shift': '/ʃɪft/', 'unit': '/ˈjuːnɪt/', 'floor': '/flɔːr/', 'chair': '/tʃɛr/', 'check': '/tʃɛk/',
+  'result': '/rɪˈzʌlt/', 'chart': '/tʃɑːrt/', 'order': '/ˈɔːrdər/', 'dose': '/doʊs/', 'line': '/laɪn/',
+  'vein': '/veɪn/', 'wound': '/wuːnd/', 'dressing': '/ˈdrɛsɪŋ/', 'bandage': '/ˈbændɪdʒ/', 'breath': '/brɛθ/',
+  'cough': '/kɔːf/', 'fever': '/ˈfiːvər/', 'headache': '/ˈhɛdeɪk/', 'dizzy': '/ˈdɪzi/', 'sleep': '/sliːp/',
+  'bathroom': '/ˈbæθruːm/', 'bedpan': '/ˈbɛdpæn/', 'walker': '/ˈwɔːkər/', 'wheelchair': '/ˈwiːltʃɛr/',
+  'stretcher': '/ˈstrɛtʃər/', 'monitor': '/ˈmɑːnɪtər/', 'alarm': '/əˈlɑːrm/',
+  'year': '/jɪr/', 'old': '/oʊld/', 'years': '/jɪrz/', 'follow': '/ˈfɑːloʊ/',
+  // 축약형
+  "it's": '/ɪts/', "that's": '/ðæts/', "what's": '/wʌts/', "i'm": '/aɪm/', "don't": '/doʊnt/',
+  "can't": '/kænt/', "you're": '/jʊr/', "we're": '/wɪr/', "i'll": '/aɪl/', "he's": '/hiz/',
+  "she's": '/ʃiz/', "there's": '/ðɛrz/', "where's": '/wɛrz/', "how's": '/haʊz/', "let's": '/lɛts/',
+  "won't": '/woʊnt/', "isn't": '/ˈɪzənt/', "aren't": '/ɑːrnt/', "didn't": '/ˈdɪdənt/', "doesn't": '/ˈdʌzənt/'
+};
+let ipaCache = {};
+try { if (typeof localStorage !== 'undefined') ipaCache = JSON.parse(localStorage.getItem('nursespeak_ipa_v1') || '{}') || {}; } catch (e) { ipaCache = {}; }
+function saveIpaCache() { try { if (typeof localStorage !== 'undefined') localStorage.setItem('nursespeak_ipa_v1', JSON.stringify(ipaCache)); } catch (e) {} }
+function normalizeWord(raw) {
+  let w = String(raw == null ? '' : raw).toLowerCase().replace(/[’]/g, "'").replace(/[^a-z']/g, '').replace(/^'+|'+$/g, '');
+  if (!w) return '';
+  const keepContraction = /^(it|that|what|he|she|there|where|how|who|here|let|when|why|this)'s$/.test(w);
+  if (/[a-z]'s$/.test(w) && !keepContraction) w = w.slice(0, -2);
+  return w;
+}
+function localIpaFor(w) {
+  if (!w) return '';
+  if (IPA_MAP[w]) return IPA_MAP[w];
+  const tries = [];
+  if (/s$/.test(w)) tries.push(w.slice(0, -1));
+  if (/es$/.test(w)) tries.push(w.slice(0, -2));
+  if (/ies$/.test(w)) tries.push(w.slice(0, -3) + 'y');
+  if (/ing$/.test(w)) { tries.push(w.slice(0, -3)); tries.push(w.slice(0, -3) + 'e'); }
+  if (/ed$/.test(w)) { tries.push(w.slice(0, -2)); tries.push(w.slice(0, -1)); }
+  for (const t of tries) { if (IPA_MAP[t]) return IPA_MAP[t]; }
+  return '';
+}
+function fmtIpa(s) {
+  let t = String(s || '').trim();
+  if (!t) return '';
+  t = t.replace(/^\/+|\/+$/g, '');
+  return '/' + t + '/';
+}
+async function lookupIPA(word) {
+  const w = normalizeWord(word);
+  if (!w) return '';
+  const local = localIpaFor(w);
+  if (local) return local;
+  if (ipaCache[w]) return ipaCache[w];
+  // 1) datamuse (IPA는 tags의 ipa_pron: 값으로 온다)
+  try {
+    const r2 = await fetch(`https://api.datamuse.com/words?sp=${encodeURIComponent(w)}&md=r&ipa=1&max=1`);
+    if (r2.ok) {
+      const j2 = await r2.json();
+      const item = Array.isArray(j2) ? j2[0] : null;
+      let raw = item ? (item.pron || item.ipa || item.pronunciation || '') : '';
+      if (!raw && item && Array.isArray(item.tags)) {
+        const tg = item.tags.find(x => /^ipa_pron:/i.test(String(x)));
+        if (tg) raw = String(tg).replace(/^ipa_pron:/i, '');
+      }
+      const ipa = fmtIpa(raw);
+      if (ipa) { ipaCache[w] = ipa; saveIpaCache(); return ipa; }
+    }
+  } catch (e) {}
+  // 2) dictionaryapi.dev
+  try {
+    const r = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(w)}`);
+    if (r.ok) {
+      const j = await r.json();
+      let ipa = '';
+      if (Array.isArray(j)) {
+        for (const e of j) {
+          if (e && e.phonetic) { ipa = e.phonetic; break; }
+          const hit = ((e && e.phonetics) || []).find(p => p && p.text);
+          if (hit) { ipa = hit.text; break; }
+        }
+      }
+      ipa = fmtIpa(ipa);
+      if (ipa) { ipaCache[w] = ipa; saveIpaCache(); return ipa; }
+    }
+  } catch (e) {}
+  return '';
+}
+function tapWords(text) {
+  return String(text == null ? '' : text).split(/([A-Za-z][A-Za-z'’]*)/g).map(part => {
+    if (/^[A-Za-z][A-Za-z'’]*$/.test(part)) {
+      return `<span class="word-tap" data-action="word-info" data-word="${esc(normalizeWord(part))}" data-surface="${esc(part)}">${esc(part)}</span>`;
+    }
+    return esc(part);
+  }).join('');
+}
+function openWordInfo(surface, word) {
+  const w = normalizeWord(word || surface);
+  if (!w) return;
+  const local = localIpaFor(w) || ipaCache[w] || '';
+  state.word = { word: w, surface: surface || word || w, ipa: local, loading: !local, error: '' };
+  state.sheet = 'word';
+  if (!local) {
+    lookupIPA(w).then(ipa => {
+      if (!state.word || state.word.word !== w) return;
+      state.word.loading = false;
+      state.word.ipa = ipa || '';
+      state.word.error = ipa ? '' : 'notfound';
+      if (state.sheet === 'word') render();
+    }).catch(() => {
+      if (!state.word || state.word.word !== w) return;
+      state.word.loading = false; state.word.error = 'notfound';
+      if (state.sheet === 'word') render();
+    });
+  }
+  render();
 }
 
 /* =========================================================================
@@ -446,7 +755,7 @@ const DEFAULT_STORE = () => ({
   profile: 'Seongje', // Seongje | Gaeun | custom
   customName: '',
   theme: 'auto', // auto | light | dark
-  settings: { timer: false, rate: 1.0, autoSpeak: true, koGuide: true },
+  settings: { timer: false, rate: 0.95, autoSpeak: true, koGuide: true, voiceEn: '', voiceKo: '' },
   progress: {},  // no -> {best, attempts, lastMatch, wrong, fav, ts}
   scenario: {},  // id -> {done, reached, ts}
   lastSession: null // {kind, title, nos, idx, ts}
@@ -472,7 +781,8 @@ let state = {
   listening: false,
   liveTranscript: '',
   micNotice: '',
-  sheet: null        // 드릴·롤플레이 중 열린 바텀시트 (daytips | tips | resp | context | setting)
+  sheet: null,       // 드릴·롤플레이 중 열린 바텀시트 (daytips | tips | resp | context | setting | word)
+  word: null         // 단어 IPA 팝업 { word, surface, ipa, loading, error }
 };
 
 function isFocusScreen() {
@@ -633,26 +943,84 @@ function refreshVoices() {
   pickVoiceFor('en-US');
   pickVoiceFor('ko-KR');
 }
+function rateIsOn(r, rate) {
+  if (Math.abs(rate - r) < 0.01) return true;
+  return r === 1 && rate >= 0.94 && rate < 1.0; // 기본값 0.95도 1x로 표시
+}
 function pickVoice() { return pickVoiceFor('en-US'); }
+
+/* 신경망/고품질 보이스 우선순위 — 기계음(eSpeak 등)은 배제 */
+const EN_VOICE_PREFS = [
+  [/google us english/i, 120],
+  [/\baria\b/i, 110], [/\bjenny\b/i, 105], [/\bava\b/i, 100], [/\bsamantha\b/i, 95],
+  [/\bneural\b/i, 90], [/\bnatural\b/i, 88], [/\benhanced\b/i, 85],
+  [/\bsiri\b/i, 75], [/\bonline\b/i, 70],
+  [/\bzira\b/i, 65], [/\bguy\b/i, 65], [/\bdavid\b/i, 60], [/\bmark\b/i, 60],
+  [/\ballison\b/i, 60], [/\bjoanna\b/i, 60], [/\bmatthew\b/i, 60],
+  [/\bkaren\b/i, 55], [/\balex\b/i, 55], [/\bdaniel\b/i, 55],
+  [/google uk english female/i, 50], [/google uk english male/i, 45]
+];
+const KO_VOICE_PREFS = [
+  [/google 한국의/i, 120], [/google korean/i, 120],
+  [/\bsunhi\b/i, 110], [/\byuna\b/i, 105],
+  [/유나|선희|미나|지영|수진|하늘/, 100],
+  [/\bneural\b/i, 90], [/\bnatural\b/i, 88], [/\benhanced\b/i, 85],
+  [/\bonline\b/i, 70], [/\bheami\b/i, 60], [/\bsora\b/i, 60]
+];
+function voiceKey(v) { return v ? String(v.voiceURI || v.name || '') : ''; }
+function voiceScore(v, isKo, wantLang) {
+  const name = v.name || '', lang = v.lang || '';
+  if (/espeak|festival|pico|mbrola/i.test(name)) return -1000;
+  let s = 0;
+  const prefs = isKo ? KO_VOICE_PREFS : EN_VOICE_PREFS;
+  for (const [re, sc] of prefs) { if (re.test(name)) s = Math.max(s, sc); }
+  if (/compact/i.test(name)) s -= 60;
+  if (isKo) {
+    if (/^ko[-_]KR/i.test(lang)) s += 20;
+    else if (/^ko/i.test(lang)) s += 10;
+  } else {
+    if (/^en[-_]US/i.test(lang)) s += 20;
+    else if (/^en[-_]GB/i.test(lang)) s += 5;
+  }
+  if (v.default) s += 2;
+  if (v.localService) s += 1;
+  return s;
+}
+function listVoicesFor(lang) {
+  if (typeof window === 'undefined' || !window.speechSynthesis) return [];
+  let vs = [];
+  try { vs = window.speechSynthesis.getVoices() || []; } catch (e) { vs = []; }
+  const isKo = /^ko/i.test(lang || 'en-US');
+  return vs
+    .filter(v => isKo ? (/^ko([-_]|$)/i.test(v.lang || '') || /korean/i.test(v.name || '')) : /^en([-_]|$)/i.test(v.lang || ''))
+    .map(v => ({ v, s: voiceScore(v, isKo, lang) }))
+    .sort((a, b) => b.s - a.s)
+    .filter(x => x.s > -500)
+    .map(x => x.v);
+}
 function pickVoiceFor(lang) {
   if (typeof window === 'undefined' || !window.speechSynthesis) return null;
   let vs = [];
   try { vs = window.speechSynthesis.getVoices() || []; } catch (e) { vs = []; }
   if (!vs.length) return null;
   const key = lang || 'en-US';
-  if (cachedVoices[key] && vs.indexOf(cachedVoices[key]) >= 0) return cachedVoices[key];
-  let v = null;
-  if (/^ko/i.test(key)) {
-    const pref = ['Google 한국의', 'Korean', 'Yuna', 'Sora', 'SunHi', 'Heami'];
-    const ko = vs.filter(x => /^ko([-_]|$)/i.test(x.lang || '') || /korean/i.test(x.name || ''));
-    v = ko.find(x => pref.some(p => (x.name || '').indexOf(p) >= 0)) || ko[0] || null;
-  } else {
-    const pref = ['Google US English', 'Samantha', 'Microsoft Aria', 'Microsoft Jenny', 'Microsoft Guy', 'Karen', 'Alex', 'Daniel'];
-    const enUS = vs.filter(x => /^en[-_]US/i.test(x.lang || ''));
-    v = enUS.find(x => pref.some(p => (x.name || '').indexOf(p) >= 0)) || enUS[0] || vs.find(x => /^en/i.test(x.lang || '')) || null;
+  const isKo = /^ko/i.test(key);
+  const list = listVoicesFor(key);
+  const usable = list.length ? list : vs;
+  // 사용자가 설정에서 고른 목소리 우선
+  const chosenKey = isKo ? store.settings.voiceKo : store.settings.voiceEn;
+  if (chosenKey) {
+    const chosen = usable.find(v => voiceKey(v) === chosenKey || v.name === chosenKey);
+    if (chosen) {
+      cachedVoices[key] = chosen;
+      if (!isKo) cachedVoice = chosen;
+      return chosen;
+    }
   }
+  if (cachedVoices[key] && usable.indexOf(cachedVoices[key]) >= 0) return cachedVoices[key];
+  const v = usable[0] || null;
   cachedVoices[key] = v;
-  if (key === 'en-US') cachedVoice = v;
+  if (!isKo) cachedVoice = v;
   return v;
 }
 function speak(text, rateOverride, lang) {
@@ -665,7 +1033,7 @@ function speak(text, rateOverride, lang) {
     const useLang = lang || 'en-US';
     const u = new SpeechSynthesisUtterance(String(text));
     u.lang = useLang;
-    u.rate = rateOverride || (useLang === 'ko-KR' ? 1.0 : (store.settings.rate || 1));
+    u.rate = rateOverride || (useLang === 'ko-KR' ? 1.0 : (store.settings.rate || 0.95));
     const v = pickVoiceFor(useLang);
     if (v) u.voice = v;
     window.speechSynthesis.speak(u);
@@ -1427,8 +1795,7 @@ function drillMetaChips(item, tipInfo) {
   if (showTips) bits.push(`<button class="chip-btn amber" data-action="open-sheet" data-sheet="tips">💡 표현 팁</button>`);
   if (item.resp) bits.push(`<button class="chip-btn green" data-action="open-sheet" data-sheet="resp">👂 상대 대답</button>`);
   if (item.speaker) bits.push(`<span class="chip brand">🗣 ${esc(item.speaker)}</span>`);
-  if (item.kw) bits.push(`<span class="chip brand">🏷 ${esc(applyName(item.kw))}</span>`);
-  if (item.note || item.group) bits.push(`<button class="chip-btn" data-action="open-sheet" data-sheet="context">📋 ${esc(applyName(item.note || item.group))}</button>`);
+  if (item.note || item.group || item.kw) bits.push(`<button class="chip-btn" data-action="open-sheet" data-sheet="context">📋 상황 메모</button>`);
   bits.push(`<button class="chip-btn ghost" data-action="next-sentence" aria-label="다음 문장으로 건너뛰기">⏭ 건너뛰기</button>`);
   return `<div class="ds-meta" aria-label="문장 정보와 도움말">${bits.join('')}</div>`;
 }
@@ -1465,11 +1832,25 @@ function renderSheet() {
     if (!scn) return '';
     title = '🏥 상황 설정';
     body = `<div>${esc(applyName(scn.setting))}</div>`;
+  } else if (kind === 'word' && state.word) {
+    const w = state.word;
+    title = '🔤 단어 발음';
+    const ipaHtml = w.ipa
+      ? `<div class="wi-ipa" lang="en">${esc(w.ipa)}</div>`
+      : (w.loading ? `<div class="wi-ipa loading">발음기호를 찾는 중…</div>` : `<div class="wi-ipa missing">발음기호를 찾지 못했어요. (오프라인일 수 있어요)</div>`);
+    body = `<div class="word-info">
+      <div class="wi-head">
+        <div class="wi-word" lang="en">${esc(w.surface || w.word)}</div>
+        <button class="ctrl-btn primary" data-action="speak-word"><span>🔊</span>단어 듣기</button>
+      </div>
+      ${ipaHtml}
+      <div class="wi-note">미국식 영어(en-US) 기준 · 표시된 단어만 탭할 수 있어요</div>
+    </div>`;
   } else {
     return '';
   }
   return `<div class="sheet-backdrop" data-action="close-sheet">
-    <div class="sheet" role="dialog" aria-modal="true" aria-label="도움말">
+    <div class="sheet ${kind === 'word' ? 'sheet-word' : ''}" role="dialog" aria-modal="true" aria-label="도움말">
       <div class="sheet-head">
         <div class="sheet-title">${title}</div>
         <button class="sheet-close" data-action="close-sheet">닫기 ✕</button>
@@ -1544,28 +1925,28 @@ function renderSentenceCard(item) {
 
   if (d.grade) {
     if (d.grade.mode === 'self') {
-      html += `<p class="sentence${longCls}" lang="en">${esc(finalTxt)}</p><p class="kr-line">${esc(krTxt)}</p>`;
+      html += `<p class="sentence${longCls}" lang="en">${tapWords(finalTxt)}</p><p class="kr-line">${esc(krTxt)}</p>`;
     } else {
       html += `<p class="sentence${longCls}" lang="en">${renderGradedChunks(d.grade)}</p>`;
       html += `<p class="kr-line">${esc(krTxt)}</p>`;
     }
     if (st >= totalStages && d.revealed && d.grade.mode !== 'self') {
-      html += `<div class="hint-box"><span class="hb-label">정답 문장</span><span lang="en">${esc(finalTxt)}</span></div>`;
+      html += `<div class="hint-box"><span class="hb-label">정답 문장</span><span lang="en">${tapWords(finalTxt)}</span></div>`;
     }
   } else if (st === 1) {
-    html += `<p class="sentence${longCls}" lang="en">${esc(finalTxt)}</p><p class="kr-line">${esc(krTxt)}</p>`;
+    html += `<p class="sentence${longCls}" lang="en">${tapWords(finalTxt)}</p><p class="kr-line">${esc(krTxt)}</p>`;
   } else if (st < totalStages) {
     // 중간 단계: 단계별 % 만큼 빈칸 (2단계 가볍게 → 3·4단계 촘촘하게)
     const stagePct = plan[st - 1].pct;
     const rawPrimary = applyName(getAlternatives(item.final)[0] || item.final);
-    const { parsed, chosen } = makeBlanks(rawPrimary, item.no, stagePct);
+    const { parsed, chosen } = makeBlanks(rawPrimary, item.no, stagePct, { stage: st, plan });
     const chunksHtml = parsed.chunks.map((ck, i) => {
       if (chosen.has(i)) {
         return d.hint
           ? `<span class="chunk blankbox filled">${esc(ck.text)}</span>`
           : `<span class="chunk blankbox">____</span>`;
       }
-      return `<span class="chunk">${esc(ck.text)}</span>`;
+      return `<span class="chunk">${tapWords(ck.text)}</span>`;
     }).join(' ');
     html += `<p class="sentence${longCls}" lang="en">${chunksHtml}</p>`;
     html += `<p class="kr-line">${esc(krTxt)}</p>`;
@@ -1575,7 +1956,7 @@ function renderSentenceCard(item) {
     }
   } else { // 마지막 단계: 한국어 뜻만 (100% 가림)
     if (d.revealed) {
-      html += `<p class="sentence${longCls}" lang="en">${esc(finalTxt)}</p><p class="kr-line">${esc(krTxt)}</p>`;
+      html += `<p class="sentence${longCls}" lang="en">${tapWords(finalTxt)}</p><p class="kr-line">${esc(krTxt)}</p>`;
     } else {
       html += `<span class="prompt-tag">🇰🇷 뜻만 보고 영어로 말해 보세요</span>`;
       html += `<p class="kr-line big">${esc(krTxt)}</p>`;
@@ -1607,7 +1988,7 @@ function renderGradedChunks(g) {
       else cls = req.every(i => align.matched[i]) ? 'ok' : 'miss';
     }
     const text = ck.wildcard ? '____' : ck.text;
-    out.push(`<span class="chunk ${cls}">${esc(text)}</span>`);
+    out.push(`<span class="chunk ${cls}">${ck.wildcard ? esc(text) : tapWords(text)}</span>`);
   });
   return out.join(' ');
 }
@@ -1615,7 +1996,6 @@ function renderGradedChunks(g) {
 function renderDrillControls(item) {
   const d = state.drill;
   const st = d.stage;
-  const rate = store.settings.rate;
   const plan = stagePlanOf(item);
   const totalStages = plan.length;
   const postGrade = !!d.grade || !!d.revealed;
@@ -1626,9 +2006,9 @@ function renderDrillControls(item) {
   } else if (postGrade) {
     h += `<button class="ctrl-btn" data-action="speak-sentence"><span>🔊</span>다시 듣기</button>`;
   } else {
-    // 2단계~마지막: 한국어 뜻 음성(ko-KR) 안내 → 영어로 말하기 (+ 작은 영어 힌트 듣기)
+    // 2단계~마지막: 한국어 뜻 음성(ko-KR) 안내 → 영어로 말하기 (+ 영어 힌트 듣기)
     h += `<button class="ctrl-btn" data-action="speak-ko"><span>🇰🇷</span>뜻 듣기</button>`;
-    h += `<button class="ctrl-btn mini" data-action="speak-english-hint"><span>🔊</span>영어 힌트 듣기</button>`;
+    h += `<button class="ctrl-btn mini" data-action="speak-english-hint"><span>🔊</span>영어 힌트</button>`;
   }
   if (st > 1 && st < totalStages && !d.grade) {
     h += `<button class="ctrl-btn ${d.hint ? 'on' : ''}" data-action="toggle-hint"><span>${d.hint ? '🙈' : '💡'}</span>${d.hint ? '힌트 숨기기' : '힌트 보기'}</button>`;
@@ -1640,15 +2020,7 @@ function renderDrillControls(item) {
     } else {
       h += `<button class="ctrl-btn on" data-action="toggle-reveal"><span>🙈</span>정답 숨기기</button>`;
     }
-    h += `<button class="ctrl-btn ${store.settings.koGuide ? 'on' : ''}" data-action="toggle-koguide">🇰🇷 한국어 안내 ${store.settings.koGuide ? 'ON' : 'OFF'}</button>`;
   }
-  else if (st >= 2 && !d.grade) {
-    h += `<button class="ctrl-btn ${store.settings.koGuide ? 'on' : ''}" data-action="toggle-koguide">🇰🇷 한국어 안내 ${store.settings.koGuide ? 'ON' : 'OFF'}</button>`;
-  }
-  h += `<button class="ctrl-btn amber ${store.settings.timer ? 'on' : ''}" data-action="toggle-timer">⏱ 타이머 ${store.settings.timer ? 'ON' : 'OFF'}</button>`;
-  h += `<div class="rate-group" role="group" aria-label="듣기 속도">` +
-    [0.8, 1, 1.2].map(r => `<button class="${Math.abs(rate - r) < 0.01 ? 'on' : ''}" data-action="set-rate" data-rate="${r}">${r === 1 ? '1x' : r + 'x'}</button>`).join('') +
-    `</div>`;
   h += '</div>';
   return h;
 }
@@ -1862,7 +2234,7 @@ function renderRoleplay() {
     <div class="rp-prev">
       <div class="rp-bubble">
         <div class="rb-avatar">${esc((scn.npcName || '?').slice(0, 1))}</div>
-        <div><div class="rb-name">${esc(scn.npcName)}</div><div class="rb-en" lang="en">${esc(applyName(tt.npc.en))}</div><div class="rb-kr">${esc(applyName(tt.npc.kr))}</div></div>
+        <div><div class="rb-name">${esc(scn.npcName)}</div><div class="rb-en" lang="en">${tapWords(applyName(tt.npc.en))}</div><div class="rb-kr">${esc(applyName(tt.npc.kr))}</div></div>
       </div>
       <div class="rp-mine"><small>나의 대답</small><span lang="en">${esc(lg.text || '✅ 스스로 통과')}</span></div>
     </div>`;
@@ -1873,7 +2245,7 @@ function renderRoleplay() {
       <div class="rp-npc-main">
         <div class="rp-npc-name">${esc(scn.npcName)} <small>${esc(scn.npcRole || '')}</small></div>
         <div class="rp-npc-card">
-          <div class="rp-npc-en" lang="en">${esc(npcEn)}</div>
+          <div class="rp-npc-en" lang="en">${tapWords(npcEn)}</div>
           ${r.showKr ? `<div class="rp-npc-kr">${esc(npcKr)}</div>` : ''}
           <div class="rp-npc-actions">
             <button class="ctrl-btn" data-action="rp-speak-npc">🔊 듣기</button>
@@ -1892,7 +2264,7 @@ function renderRoleplay() {
       ${r.showHint ? `<div class="kw-hint">${t.keywords.map(grp => `<span class="kw-chip">${esc(applyName(grp[0]))}</span>`).join('')}</div>` : ''}
       ${r.showModel ? `<div class="model-box">
         <div class="mb-actions"><button class="ctrl-btn" data-action="rp-speak-model">🔊 모범 답안 듣기</button></div>
-        <div class="mb-en" lang="en">${esc(modelEn)}</div>
+        <div class="mb-en" lang="en">${tapWords(modelEn)}</div>
         <div class="mb-kr">${esc(modelKr)}</div>
       </div>` : ''}
     </div>
@@ -1937,6 +2309,11 @@ function renderSettings() {
   DATA.items.forEach(it => { const p = store.progress[it.no]; if (p) { if (itemComplete(it.no)) doneSent++; if (p.wrong) weak++; if (p.fav) fav++; } });
   const doneScn = SCEN.scenarios.filter(s => store.scenario[s.id] && store.scenario[s.id].done).length;
   const rate = store.settings.rate;
+  const enVoices = listVoicesFor('en-US');
+  const koVoices = listVoicesFor('ko-KR');
+  const selEn = store.settings.voiceEn || '', selKo = store.settings.voiceKo || '';
+  const curEn = pickVoiceFor('en-US'), curKo = pickVoiceFor('ko-KR');
+  const voiceOpt = (v, sel) => `<option value="${esc(voiceKey(v))}" ${(sel && (sel === voiceKey(v) || sel === v.name)) ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang || '')})</option>`;
   return `
   <div class="settings-wrap">
     <div class="card set-card" id="profileCard">
@@ -1964,6 +2341,26 @@ function renderSettings() {
     </div>
 
     <div class="card set-card">
+      <h3>🗣 목소리 선택</h3>
+      <p class="set-desc">기기에서 가장 자연스러운 고품질 음성을 자동으로 골라요. 마음에 들지 않으면 직접 바꿀 수 있어요.</p>
+      <div class="voice-row">
+        <label class="voice-label" for="voiceEnSel">🇺🇸 영어</label>
+        <select id="voiceEnSel" class="voice-select" data-setting="voiceEn" aria-label="영어 목소리">
+          <option value="" ${selEn ? '' : 'selected'}>자동(추천)</option>
+          ${enVoices.map(v => voiceOpt(v, selEn)).join('')}
+        </select>
+      </div>
+      <div class="voice-row">
+        <label class="voice-label" for="voiceKoSel">🇰🇷 한국어</label>
+        <select id="voiceKoSel" class="voice-select" data-setting="voiceKo" aria-label="한국어 목소리">
+          <option value="" ${selKo ? '' : 'selected'}>자동(추천)</option>
+          ${koVoices.map(v => voiceOpt(v, selKo)).join('')}
+        </select>
+      </div>
+      <div class="voice-auto-note">자동 선택 중: 영어 <b>${esc(curEn ? curEn.name : '기기 기본')}</b> · 한국어 <b>${esc(curKo ? curKo.name : '기기 기본')}</b>${(!enVoices.length && !koVoices.length) ? '<br>기기 보이스 목록을 아직 불러오지 못했어요. 잠시 후 다시 열어 보세요.' : ''}</div>
+    </div>
+
+    <div class="card set-card">
       <h3>🎯 드릴 설정</h3>
       <div class="set-row">
         <div><div class="sr-label">⏱ 카운트다운 타이머</div><div class="sr-sub">마이크로 말하기 시작하면 문장 길이에 맞춰 카운트다운하고 자동으로 끝나요.</div></div>
@@ -1978,16 +2375,16 @@ function renderSettings() {
         <button class="switch ${store.settings.autoSpeak ? 'on' : ''}" data-action="toggle-autospeak" aria-label="자동 듣기 켜기/끄기"></button>
       </div>
       <div class="set-row">
-        <div><div class="sr-label">🐢 듣기 속도</div><div class="sr-sub">0.8x 느리게 · 1x 보통 · 1.2x 조금 빠르게</div></div>
+        <div><div class="sr-label">🐢 듣기 속도</div><div class="sr-sub">0.8x 느리게 · 1x 보통(기본 0.95x) · 1.2x 조금 빠르게</div></div>
         <div class="rate-seg" role="group" aria-label="듣기 속도">
-          ${[0.8, 1, 1.2].map(r => `<button class="${Math.abs(rate - r) < 0.01 ? 'on' : ''}" data-action="set-rate" data-rate="${r}">${r === 1 ? '1x' : r + 'x'}</button>`).join('')}
+          ${[0.8, 1, 1.2].map(r => `<button class="${rateIsOn(r, rate) ? 'on' : ''}" data-action="set-rate" data-rate="${r}">${r === 1 ? '1x' : r + 'x'}</button>`).join('')}
         </div>
       </div>
     </div>
 
     <div class="card set-card">
       <h3>📊 이 기기의 진도</h3>
-      <p class="set-desc">진도·오답·즐겨찾기는 이 브라우저(기기)에만 저장돼요. 링크를 공유해도 서로 섞이지 않아요.</p>
+      <p class="set-desc">진도·오답·즐겨찾기·목소리 설정은 이 브라우저(기기)에만 저장돼요. 링크를 공유해도 서로 섞이지 않아요.</p>
       <div class="data-stats">
         <div class="ds-item"><b>${doneSent} / ${DATA.items.length}</b><span>마지막 단계 완료 문장</span></div>
         <div class="ds-item"><b>${weak}</b><span>약점·오답 문장</span></div>
@@ -2003,13 +2400,14 @@ function renderSettings() {
         <li><b>단어 수에 따라 2~5단계 자동 구성</b> — 5단어 이하 <b>2단계</b>(0% → 100%) · 6~9단어 <b>3단계</b>(0% → 40% → 100%) · 10~13단어 <b>4단계</b>(0% → 25% → 60% → 100%) · 14단어 이상 <b>5단계</b>(0% → 20% → 45% → 70% → 100%).</li>
         <li><b>1단계 (0% 빈칸)</b> — 전체 문장을 보고 영어 음성(en-US)을 먼저 들은 뒤 따라 말해요. 원어민 음성은 0.8x/1x/1.2x로 조절해요.</li>
         <li><b>중간 빈칸 단계</b> — 단계가 올라갈수록 빈칸이 점점 늘어나요(앞 단계 빈칸을 포함). 영어 음성 대신 <b>한국어 뜻 음성(ko-KR)</b>을 먼저 듣고, 끝나면 마이크가 자동으로 켜져 영어로 말해요.</li>
-        <li><b>마지막 단계 (100% 가림 · 실전 인출)</b> — 한국어 뜻만 보고 전체 문장을 영어로 말해요. 한국어 안내가 끝나면 마이크가 자동으로 대기하고, 막히면 <b>첫 글자 힌트 · 영어 힌트 듣기</b>를 써요. (🇰🇷 한국어 안내 ON/OFF 토글)</li>
+        <li><b>마지막 단계 (100% 가림 · 실전 인출)</b> — 한국어 뜻만 보고 전체 문장을 영어로 말해요. 한국어 안내가 끝나면 마이크가 자동으로 대기하고, 막히면 <b>첫 글자 힌트 · 영어 힌트</b>를 써요. (🇰🇷 한국어 안내·⏱ 타이머·듣기 속도는 이 설정 탭에서 바꿔요)</li>
         <li><b>반복 횟수 자동 조정</b> — 문장 길이에 따라 마지막 단계 목표 통과 횟수가 정해져요(8단어 이하 1회 · 9~13단어 2회 · 14단어 이상 3회). <b>1/2</b>처럼 진행 배지가 보이고, 언제든 <b>⏭ 건너뛰기</b>로 다음 문장으로 넘어갈 수 있어요.</li>
         <li>홈의 <b>주제별 복습 칩</b>(#노티·SBAR · #인계 · #약물·IV · #환자·통증 · #보호자·설명 · #응급·Code · #출근·적응)을 누르면 Day 제목·키워드로 자동 매칭된 문장만 모여 복습할 수 있어요. Day 카드는 진도 나갈 때, 주제 칩은 복습할 때 써요.</li>
         <li>드릴 중간중간 <b>💡 Day 꿀팁 · 표현 팁 · 📍 상황 메모 · 👂 상대 대답</b> 카드로 표현 설명을 함께 보여줘요.</li>
         <li>마이크 채점은 맞은 단어 <b>초록</b>, 빠진 단어 <b>빨강</b>으로 표시하고 일치율이 80% 이상이면 통과예요.</li>
         <li>조용한 곳에서는 <b>✅ 알아요 / 🔁 다시</b>나 <b>⌨️ 텍스트로 체크</b>를 써도 돼요.</li>
-        <li>🌙 상단 달 아이콘 또는 설정 탭에서 <b>라이트 / 다크 모드</b>를 바꿀 수 있어요. 기본은 기기 설정을 따라요.</li>
+        <li>문장 속 <b>보이는 단어를 탭</b>하면 미국식 발음기호(IPA)와 <b>🔊 단어 듣기</b>가 나와요. 빈칸으로 가려된 단어는 탭되지 않아요.</li>
+        <li>상단 달 아이콘 또는 설정 탭에서 <b>라이트 / 다크 모드</b>를 바꿀 수 있어요. 기본은 기기 설정을 따라요.</li>
         <li>틀린 문장은 자동으로 <b>약점·오답 복습</b>에 쌓이고, 문장 오른쪽 ☆로 즐겨찾기에 담을 수 있어요.</li>
       </ul>
     </div>
@@ -2214,7 +2612,18 @@ function onClick(e) {
       if (btn.classList.contains('sheet-backdrop') && e.target.closest && e.target.closest('.sheet')) break;
       if (!state.sheet) break;
       state.sheet = null;
+      state.word = null;
       render();
+      break;
+    }
+    case 'word-info': {
+      openWordInfo(btn.dataset.surface || btn.textContent, btn.dataset.word || '');
+      break;
+    }
+    case 'speak-word': {
+      if (!state.word) break;
+      cancelKoGuide();
+      speak(state.word.word, null, 'en-US');
       break;
     }
     case 'toggle-reveal': {
@@ -2489,11 +2898,26 @@ function onKeydown(e) {
 /* =========================================================================
    10. INIT
    ========================================================================= */
+function onChange(e) {
+  const t = e.target;
+  if (!t || !t.dataset || !t.dataset.setting) return;
+  const k = t.dataset.setting;
+  if (k === 'voiceEn' || k === 'voiceKo') {
+    store.settings[k] = t.value || '';
+    saveStore();
+    refreshVoices();
+    const v = pickVoiceFor(k === 'voiceKo' ? 'ko-KR' : 'en-US');
+    toast(t.value ? `🗣 목소리를 바꿨어요: ${v ? v.name : ''}` : (k === 'voiceKo' ? '🇰🇷 한국어 목소리: 자동(추천)' : '🇺🇸 영어 목소리: 자동(추천)'));
+    if (state.tab === 'settings') render();
+  }
+}
+
 function bindEvents() {
   const app = document.getElementById('app');
   if (!app) return;
   app.addEventListener('click', onClick);
   app.addEventListener('input', onInput);
+  app.addEventListener('change', onChange);
   app.addEventListener('keydown', onKeydown);
 }
 
@@ -2524,7 +2948,7 @@ async function init() {
   buildTopicIndex();
   if (window.speechSynthesis) {
     refreshVoices();
-    try { window.speechSynthesis.onvoiceschanged = refreshVoices; } catch (e) {}
+    try { window.speechSynthesis.onvoiceschanged = () => { refreshVoices(); if (DATA && state.tab === 'settings') render(); }; } catch (e) {}
   }
   // 시스템 테마 변경 시 '자동'이면 즉시 반영
   try {
