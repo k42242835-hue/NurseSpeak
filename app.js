@@ -1190,8 +1190,8 @@ function render() {
       <div class="brand">
         <div class="brand-icon">🎙️</div>
         <div>
-          <div class="brand-name">NurseSpeak</div>
-          <div class="brand-sub">간호사 영어 스피킹 드릴</div>
+          <div class="brand-name">널스픽</div>
+          <div class="brand-sub">간호사 영어 스피킹 드릴 · NurSpeak</div>
         </div>
       </div>
       <div class="topbar-right">
@@ -2446,7 +2446,7 @@ async function init() {
     SCEN = await cres.json();
   } catch (err) {
     const app = document.getElementById('app');
-    if (app) app.innerHTML = `<div class="boot"><div class="boot-icon">😢</div><div class="boot-title">문장을 불러오지 못했어요</div><div class="boot-msg">인터넷 연결을 확인한 뒤 새로고침해 주세요.<br><small>${esc(String(err && err.message || err))}</small></div></div>`;
+    if (app) app.innerHTML = `<div class="boot"><div class="boot-icon">😢</div><div class="boot-title">널스픽</div><div class="boot-msg">문장을 불러오지 못했어요<br>인터넷 연결을 확인한 뒤 새로고침해 주세요.<br><small>${esc(String(err && err.message || err))}</small></div></div>`;
     return;
   }
   DATA.items.forEach(it => byNo.set(it.no, it));
