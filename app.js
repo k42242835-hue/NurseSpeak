@@ -962,7 +962,8 @@ const DEFAULT_STORE = () => ({
   settings: { timer: false, rate: 0.95, autoSpeak: true, koGuide: true, voiceEn: '', voiceKo: '' },
   progress: {},  // no -> {best, attempts, lastMatch, wrong, fav, ts}
   scenario: {},  // id -> {done, reached, ts}
-  lastSession: null // {kind, title, nos, idx, ts}
+  lastSession: null, // {key, kind, title, nos, idx, stage, cleared, reps, results, meta, ts}
+  drillProgress: {}  // key(day:P1:002 등) -> 드릴 중간 저장 스냅샷(없으면 빈 객체)
 });
 
 let store = loadStore();
@@ -1012,7 +1013,8 @@ function loadStore() {
     base.settings = Object.assign(base.settings, obj.settings || {});
     base.progress = (obj.progress && typeof obj.progress === 'object') ? obj.progress : {};
     base.scenario = (obj.scenario && typeof obj.scenario === 'object') ? obj.scenario : {};
-    base.lastSession = obj.lastSession || null;
+    base.lastSession = (obj.lastSession && typeof obj.lastSession === 'object') ? obj.lastSession : null;
+    base.drillProgress = (obj.drillProgress && typeof obj.drillProgress === 'object' && !Array.isArray(obj.drillProgress)) ? obj.drillProgress : {};
     return base;
   } catch (e) { return base; }
 }
@@ -1067,6 +1069,8 @@ function registerDrillAttempt(no, stage, passed, ratio, mode) {
   }
   recordAttempt(no, stage, passed, ratio, mode, { complete });
   d.results.push({ no, stage, ratio, pass: passed, rep: stage === finalStage ? (d.reps || 0) : null, complete });
+  // 채점 직후 상태(cleared·reps·results 반영)를 즉시 저장해 새로고침·앱 종료에도 이어할 수 있게 한다
+  saveSessionPos();
   return { target, reps: d.reps || 0, complete: complete, finalStage };
 }
 
@@ -1367,12 +1371,126 @@ function activeSess() {
   if (state.tab === 'roleplay' && state.roleplay && !state.roleplay.done) return { kind: 'roleplay', s: state.roleplay };
   return null;
 }
+/* ---------- 드릴 중간 저장/복원 (문장·단계·반복·채점 상태) ---------- */
+function drillKeyFor(d) {
+  const s = d || {};
+  const kind = s.kind || 'drill';
+  if (kind === 'day') {
+    let part = s.part, day = s.day;
+    if ((part == null || day == null) && Array.isArray(s.nos) && s.nos.length) {
+      const it = byNo.get(s.nos[0]);
+      if (it) { part = it.part; day = it.day; }
+    }
+    if (part != null && day != null) return `day:P${part}:${String(day).padStart(3, '0')}`;
+  }
+  if (kind === 'topic' && s.topic) return `topic:${s.topic}`;
+  if (kind === 'weak') return 'weak';
+  if (kind === 'fav') return 'fav';
+  if (kind === 'search') return `search:${String(s.q || '').trim().toLowerCase()}`;
+  const nos = Array.isArray(s.nos) ? s.nos : [];
+  return `${kind}:${String(s.title || '').slice(0, 60)}:${nos.length}:${nos[0] || 0}-${nos[nos.length - 1] || 0}`;
+}
+function sanitizeCleared(c) {
+  const out = { 1: false, 2: false, 3: false, 4: false, 5: false };
+  if (c && typeof c === 'object') { for (let i = 1; i <= 5; i++) out[i] = !!c[i]; }
+  return out;
+}
+function sessionTrace(s) {
+  if (!s || typeof s !== 'object') return false;
+  const cl = s.cleared && typeof s.cleared === 'object' ? s.cleared : {};
+  return (s.idx | 0) > 0 || (s.stage | 0) > 1 || (s.reps | 0) > 0 || Object.keys(cl).some(k => !!cl[k]);
+}
 function saveSessionPos(clear) {
   const d = state.drill;
   if (!d) return;
-  if (clear) { store.lastSession = null; saveStore(); return; }
-  store.lastSession = { kind: d.kind, title: d.title, nos: d.nos.slice(), idx: d.idx, ts: Date.now() };
+  if (!d.key) d.key = drillKeyFor(d);
+  const key = d.key;
+  if (clear) {
+    const ls = store.lastSession;
+    if (ls && (ls.key ? ls.key === key : (ls.title === d.title && Array.isArray(ls.nos) && ls.nos.length === d.nos.length))) store.lastSession = null;
+    if (store.drillProgress && typeof store.drillProgress === 'object' && store.drillProgress[key]) delete store.drillProgress[key];
+    saveStore();
+    return;
+  }
+  const meta = {};
+  if (d.part != null) meta.part = d.part;
+  if (d.day != null) meta.day = d.day;
+  if (d.topic) meta.topic = d.topic;
+  if (d.q) meta.q = d.q;
+  if (d.dayTipsKey) meta.dayTipsKey = d.dayTipsKey;
+  const snap = {
+    key, kind: d.kind || 'day', title: d.title, nos: d.nos.slice(),
+    idx: d.idx | 0, stage: d.stage | 0 || 1, cleared: sanitizeCleared(d.cleared),
+    reps: d.reps | 0, results: Array.isArray(d.results) ? d.results.slice(-200) : [],
+    meta, ts: Date.now()
+  };
+  store.lastSession = snap;
+  if (!store.drillProgress || typeof store.drillProgress !== 'object' || Array.isArray(store.drillProgress)) store.drillProgress = {};
+  store.drillProgress[key] = snap;
   saveStore();
+}
+function persistActiveDrill() {
+  if (state.tab === 'drill' && state.drill && !state.drill.done) saveSessionPos();
+}
+function resumeInfo(ls) {
+  if (!ls || typeof ls !== 'object') return null;
+  const nos = Array.isArray(ls.nos) ? ls.nos.filter(no => byNo.has(no)) : [];
+  if (!nos.length || !sessionTrace(ls)) return null;
+  const idx = Math.max(0, Math.min((ls.idx | 0) || 0, nos.length - 1));
+  const item = byNo.get(nos[idx]);
+  const maxStage = item ? stagePlanOf(item).length : 5;
+  const stage = Math.max(1, Math.min((ls.stage | 0) || 1, maxStage));
+  const target = item ? repTargetOf(item) : 1;
+  const reps = Math.max(0, Math.min((ls.reps | 0) || 0, target));
+  return { idx, total: nos.length, stage, reps, target, title: ls.title || '' };
+}
+function sessionMetaText(s) {
+  let t = `${s.idx + 1}/${s.total} 문장 · ${s.stage}단계`;
+  if (s.reps > 0) t += ` · 반복 ${s.reps}/${s.target}`;
+  return t;
+}
+function buildDrillFromSaved(saved, opts) {
+  opts = opts || {};
+  if (!saved || typeof saved !== 'object') return null;
+  const kind = opts.kind || saved.kind || 'drill';
+  const meta = Object.assign({}, (saved.meta && typeof saved.meta === 'object') ? saved.meta : {}, opts.meta || {}, { kind });
+  const rawNos = Array.isArray(saved.nos) ? saved.nos : [];
+  const storedNos = rawNos.filter(no => byNo.has(no));
+  let nos, idx, dropped = false;
+  const rawIdx = (saved.idx | 0) || 0;
+  if (opts.nos && opts.nos.length) {
+    // 최신 문장 목록이 기준(예: Day 카드) — 저장 당시의 현재 문장 번호로 위치를 다시 찾는다
+    nos = opts.nos.slice();
+    const curNo = rawNos.length ? rawNos[Math.max(0, Math.min(rawIdx, rawNos.length - 1))] : null;
+    idx = curNo != null ? nos.indexOf(curNo) : -1;
+    if (idx < 0) { idx = Math.max(0, Math.min(rawIdx, nos.length - 1)); dropped = true; }
+  } else {
+    if (!storedNos.length) return null;
+    nos = storedNos;
+    const curNo = rawNos.length ? rawNos[Math.max(0, Math.min(rawIdx, rawNos.length - 1))] : null;
+    idx = curNo != null ? nos.indexOf(curNo) : -1;
+    if (idx < 0) { idx = Math.max(0, Math.min(rawIdx, nos.length - 1)); dropped = true; }
+  }
+  if (!nos.length) return null;
+  const nd = makeDrill(opts.title || saved.title || '', nos, meta);
+  if (nd.kind === 'day' && (nd.part == null || nd.day == null)) {
+    // 레거시 저장(meta 없음)에서도 Day 위치를 문장 번호로 되찾아 둔다
+    const firstIt = byNo.get(nos[0]);
+    if (firstIt) { nd.part = firstIt.part; nd.day = firstIt.day; }
+  }
+  nd.key = opts.key || saved.key || drillKeyFor(nd);
+  nd.idx = Math.max(0, Math.min(idx, nos.length - 1));
+  const item = byNo.get(nd.nos[nd.idx]);
+  const maxStage = item ? stagePlanOf(item).length : 5;
+  if (dropped) {
+    nd.stage = 1; nd.cleared = sanitizeCleared(null); nd.reps = 0; nd.results = [];
+  } else {
+    nd.stage = Math.max(1, Math.min((saved.stage | 0) || 1, maxStage));
+    nd.cleared = sanitizeCleared(saved.cleared);
+    nd.reps = Math.max(0, Math.min((saved.reps | 0) || 0, item ? repTargetOf(item) : 0));
+    nd.results = Array.isArray(saved.results) ? saved.results.filter(r => r && typeof r === 'object').slice(-200) : [];
+  }
+  return nd;
 }
 
 function weakNos() {
@@ -1973,13 +2091,34 @@ function drillNextSentence() {
   }
 }
 
+function drillRestart() {
+  const d = state.drill;
+  if (!d) return;
+  stopAllAudio();
+  state.sheet = null;
+  state.micNotice = ''; state.liveTranscript = '';
+  state.autoKey = ''; state.autoKoKey = '';
+  if (!d.key) d.key = drillKeyFor(d);
+  if (store.drillProgress && typeof store.drillProgress === 'object' && store.drillProgress[d.key]) delete store.drillProgress[d.key];
+  if (store.lastSession && store.lastSession.key === d.key) store.lastSession = null;
+  d.idx = 0; d.stage = 1; d.cleared = sanitizeCleared(null); d.reps = 0; d.results = [];
+  d.grade = null; d.transcript = ''; d.textMode = false; d.textDraft = ''; d.revealed = false; d.hint = false; d.nonce++;
+  saveStore();
+  saveSessionPos();
+  render();
+  window.scrollTo(0, 0);
+  toast('처음부터 다시 시작해요');
+}
+
 function startDrill(title, nos, meta) {
   if (!nos || !nos.length) { toast('연습할 문장이 없어요.'); return; }
   stopAllAudio();
   state.sheet = null;
   state.tab = 'drill';
   state.drill = makeDrill(title, nos.slice(), meta || {});
+  state.drill.key = drillKeyFor(state.drill);
   state.autoKey = '';
+  state.autoKoKey = '';
   saveSessionPos();
   render();
   window.scrollTo(0, 0);
@@ -2084,9 +2223,26 @@ function afterRender() {
 }
 
 /* ---------- HOME ---------- */
+function continueCardHtml() {
+  const info = resumeInfo(store.lastSession);
+  if (!info) return '';
+  return `
+  <div class="continue-card" role="region" aria-label="이어하기">
+    <div class="cc-head">
+      <span class="c-label">▶ 이어하기</span>
+      <button class="cc-close" data-action="dismiss-session" aria-label="이어하기 카드 닫기">✕</button>
+    </div>
+    <div class="c-title">${esc(info.title)}</div>
+    <div class="c-meta">${esc(sessionMetaText(info))}</div>
+    <div class="cc-actions">
+      <button class="cc-btn primary" data-action="resume-session">▶ 이어서 하기</button>
+      <button class="cc-btn ghost" data-action="restart-session">처음부터</button>
+    </div>
+  </div>`;
+}
+
 function renderHome() {
   const weak = weakNos().length, fav = favNos().length;
-  const ls = store.lastSession;
   return `
   <section class="hero">
     <div class="hero-hello"><b>${esc(profileLabel())}</b>님, 오늘은 어떤 문장을 입에 익힐까요?</div>
@@ -2103,6 +2259,7 @@ function renderHome() {
       <button class="${state.partFilter === 2 ? 'on' : ''}" data-action="set-part" data-part="2">100챌</button>
     </div>
   </div>
+  ${continueCardHtml()}
   <div class="topic-wrap">
     <div class="topic-head">
       <span class="th-label">🔎 주제별 복습</span>
@@ -2122,15 +2279,6 @@ function renderHome() {
       <span><span class="q-label">즐겨찾기</span><br><span class="q-num">${fav}문장</span></span>
     </button>
   </div>
-  ${ls ? `
-  <button class="continue-card" data-action="resume-session">
-    <span>
-      <span class="c-label">이어서 하기</span>
-      <span class="c-title" style="display:block">${esc(ls.title)}</span>
-      <span class="c-meta">${Math.min(ls.idx + 1, ls.nos.length)} / ${ls.nos.length}번째 문장</span>
-    </span>
-    <span class="c-go">▶</span>
-  </button>` : ''}
   <div id="homeDynamic">${renderHomeDynamic()}</div>`;
 }
 
@@ -2343,6 +2491,7 @@ function renderDrill() {
       <div class="ds-sub">${esc(subParts.join(' · '))}</div>
     </div>
     <span class="ds-count" aria-label="현재 문장">${d.idx + 1}/${d.nos.length}</span>
+    ${(sessionTrace(d) || d.idx > 0) ? `<button class="icon-btn ds-restart" data-action="drill-restart" aria-label="처음부터 다시 시작" title="처음부터 다시">↺</button>` : ''}
     <button class="icon-btn" data-action="toggle-theme" aria-label="${dark ? '라이트 모드로 전환' : '다크 모드로 전환'}">${dark ? '☀️' : '🌙'}</button>
     <span class="ds-progress"><i style="width:${pct}%"></i></span>
   </div>
@@ -3029,7 +3178,26 @@ function onClick(e) {
       const part = +btn.dataset.part, day = +btn.dataset.day;
       const nos = dayIndex.get(part + '-' + day) || [];
       const dd = DATA.days.find(x => x.part === part && x.day === day);
-      startDrill(`${fmtDay(part, day)} · ${dd ? dd.title : partName(part)}`, nos, { kind: 'day', part, day });
+      const title = `${fmtDay(part, day)} · ${dd ? dd.title : partName(part)}`;
+      const key = `day:P${part}:${String(day).padStart(3, '0')}`;
+      const pr = (store.drillProgress && typeof store.drillProgress === 'object') ? store.drillProgress[key] : null;
+      if (pr && sessionTrace(pr)) {
+        const nd = buildDrillFromSaved(pr, { key, title, nos, meta: { kind: 'day', part, day } });
+        if (nd && sessionTrace(nd)) {
+          stopAllAudio();
+          state.sheet = null;
+          state.tab = 'drill';
+          state.autoKey = ''; state.autoKoKey = '';
+          state.drill = nd;
+          saveSessionPos();
+          render();
+          window.scrollTo(0, 0);
+          const target = repTargetOf(byNo.get(nd.nos[nd.idx]));
+          toast(`${nd.idx + 1}/${nd.nos.length} 문장 · ${nd.stage}단계${nd.reps > 0 ? ` · 반복 ${Math.min(nd.reps, target)}/${target}` : ''}부터 이어서 시작해요`);
+          break;
+        }
+      }
+      startDrill(title, nos, { kind: 'day', part, day });
       break;
     }
     case 'start-weak': {
@@ -3051,16 +3219,44 @@ function onClick(e) {
       break;
     }
     case 'resume-session': {
-      const ls = store.lastSession;
-      if (!ls || !ls.nos || !ls.nos.length) break;
+      const nd = buildDrillFromSaved(store.lastSession);
+      if (!nd) {
+        toast('이어서 할 드릴을 찾지 못했어요.');
+        store.lastSession = null; saveStore(); render();
+        break;
+      }
       stopAllAudio();
+      state.sheet = null;
       state.tab = 'drill';
-      const nd = makeDrill(ls.title, ls.nos.slice(), { kind: ls.kind || 'resume' });
-      nd.idx = Math.min(Math.max(0, ls.idx | 0), nd.nos.length - 1);
+      state.autoKey = ''; state.autoKoKey = '';
       state.drill = nd;
-      state.autoKey = '';
+      saveSessionPos();
       render();
       window.scrollTo(0, 0);
+      break;
+    }
+    case 'dismiss-session': {
+      // 카드만 닫기 — drillProgress[key]는 남겨 두어 Day 카드를 누르면 이어할 수 있다
+      store.lastSession = null;
+      saveStore();
+      render();
+      break;
+    }
+    case 'restart-session': {
+      const ls = store.lastSession;
+      if (!ls || typeof ls !== 'object') break;
+      const nos = Array.isArray(ls.nos) ? ls.nos.filter(no => byNo.has(no)) : [];
+      if (!nos.length) { store.lastSession = null; saveStore(); render(); break; }
+      const meta = Object.assign({}, (ls.meta && typeof ls.meta === 'object') ? ls.meta : {});
+      const kind = ls.kind || meta.kind || 'day';
+      meta.kind = kind;
+      const key = ls.key || drillKeyFor({ kind, title: ls.title, nos, topic: meta.topic, q: meta.q, part: meta.part, day: meta.day });
+      if (store.drillProgress && typeof store.drillProgress === 'object' && store.drillProgress[key]) delete store.drillProgress[key];
+      store.lastSession = null;
+      saveStore();
+      startDrill(ls.title || '이어하기', nos, meta);
+      if (state.drill) { state.drill.key = key; saveSessionPos(); }
+      toast('1번 문장 1단계부터 처음부터 시작해요');
       break;
     }
     /* ---- drill ---- */
@@ -3068,9 +3264,13 @@ function onClick(e) {
       stopAllAudio();
       state.sheet = null;
       state.drill = null;
-      state.autoKey = '';
+      state.autoKey = ''; state.autoKoKey = '';
       render();
       window.scrollTo(0, 0);
+      break;
+    }
+    case 'drill-restart': {
+      drillRestart();
       break;
     }
     case 'set-stage': {
@@ -3211,6 +3411,7 @@ function onClick(e) {
       if (typeof window !== 'undefined' && window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
       state.micNotice = ''; state.liveTranscript = '';
       d.grade = null; d.transcript = ''; d.textMode = false; d.textDraft = ''; d.revealed = false; d.hint = false; d.nonce++;
+      saveSessionPos();
       render();
       break;
     }
@@ -3430,6 +3631,7 @@ function onClick(e) {
       store.progress = {};
       store.scenario = {};
       store.lastSession = null;
+      store.drillProgress = {};
       saveStore();
       render();
       toast('이 기기의 진도를 초기화했어요.');
@@ -3492,6 +3694,11 @@ function bindEvents() {
   app.addEventListener('input', onInput);
   app.addEventListener('change', onChange);
   app.addEventListener('keydown', onKeydown);
+  // 앱을 닫거나 백그라운드로 보내는 순간 진행 중인 드릴 위치를 즉시 저장
+  if (typeof window !== 'undefined') window.addEventListener('pagehide', persistActiveDrill);
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persistActiveDrill(); });
+  }
 }
 
 async function init() {

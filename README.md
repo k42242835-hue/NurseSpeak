@@ -25,7 +25,7 @@ icon-192.png / icon-512.png / apple-touch-icon.png  앱 아이콘 (scripts/make_
 ### PWA (홈 화면에 독립 앱처럼 설치)
 
 안드로이드 크롬·삼성 인터넷에서 주소창 메뉴의 **"앱 설치" / "홈 화면에 추가"**로 설치하면 주소창 없이 standalone 앱처럼 열립니다.
-- `sw.js`의 캐시 이름은 `nursespeak-v3`이며, `index.html`·`app.js`·`styles.css`·`data/*.json`은 **network-first**(온라인이면 항상 최신본, 실패 시에만 캐시)입니다.
+- `sw.js`의 캐시 이름은 `nursespeak-v6`이며, `index.html`·`app.js`·`styles.css`·`data/*.json`은 **network-first**(온라인이면 항상 최신본, 실패 시에만 캐시)입니다.
 - 아이콘을 바꾸려면 `python3 scripts/make_icons.py`를 실행하세요.
 
 ### 데이터 갱신 방법
