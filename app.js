@@ -1498,14 +1498,14 @@ function ensureDayScenarios() {
    6. RECOGNITION + COUNTDOWN TIMER
    ========================================================================= */
 /* ---------- SpeechRecognition: continuous + 침묵 자동 종료 + 조기 onend 자동 재시작 ----------
-   - 롤플레이: continuous=true, 마지막 onresult 뒤 4.0초 침묵이면 자동 종료·채점
-   - 드릴: continuous=true, 마지막 onresult 뒤 2.8초 침묵이면 자동 종료·채점
+   - 롤플레이: continuous=true, 마지막 onresult 뒤 2.4초 침묵이면 자동 종료·채점
+   - 드릴: continuous=true, 마지막 onresult 뒤 1.6초 침묵이면 자동 종료·채점
    - 아무 말 없이 대기하면 8초 뒤 기존 안내 메시지
    - 삼성 브라우저·Android Chrome 등은 continuous=true여도 onend를 조기에 끊으므로,
      사용자가 멈췄거나(탭) 침묵 타이머가 끝난 게 아니면 조용히 재시작하고
      확정된 텍스트(accumulatedTranscript) 뒤에 새 결과를 이어 붙인다.
    - 재시작 횟수 상한(안전장치)을 넘거나 aborted·권한 오류면 재시작하지 않고 중단/채점. */
-const RECOG_SILENCE_MS = { roleplay: 4000, drill: 2800 };
+const RECOG_SILENCE_MS = { roleplay: 2400, drill: 1600 };
 const RECOG_NOSPEECH_MS = 8000;
 const RECOG_MAX_RESTARTS = 12;
 const RECOG_RESTART_DELAY_MS = 140;
