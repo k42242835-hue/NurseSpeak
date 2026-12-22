@@ -1,0 +1,96 @@
+#D 122|💉|Mrs. Patel|환자|주사, 수액, 두통, 혈관통에 대해 환자와 이야기한다.
+770|Is the injection in my arm or hip?|주사는 팔에 놓나요, 엉덩이에 놓나요?
+771|Why is the IV going so slow?|수액이 왜 이렇게 천천히 들어가요?
+772|You asked about my bathroom?|제 소변·대변 얘기하셨어요?
+773|My head is killing me.|머리가 지끈지끈 아파요.
+774|My arm is throbbing.|팔이 욱신거려요.
+#D 123|🤕|Mrs. Patel|환자|통증 양상, 식사, 수면, 주사에 대해 이야기한다.
+775|It feels tingly, like pins and needles.|찌릿찌릿한 느낌이에요.
+776|It's pounding.|욱신거려요.
+777|It's kind of numb.|좀 저린 느낌이에요.
+778|How have I been eating? Okay, I guess.|식사요? 그럭저럭 먹고 있어요.
+779|I don't really remember.|잘 기억이 안 나요.
+780|Can I lie down right after I eat?|밥 먹고 바로 누워도 돼요?
+781|Is this shot going to hurt?|이 주사 아파요?
+782|Okay, I'm ready.|네, 준비됐어요.
+783|I heard this injection is for pain.|이 주사가 진통제라고 들었어요.
+784|I'm hurting right now.|지금 아파요.
+#D 124|🫀|Mr. Miller|환자|자세, 어지러움, cath lab 안내와 시술 후 bedrest를 설명한다.
+785|Do I have to turn over for this shot?|주사 놓으려면 돌아눕는 거예요?
+786|My arm is getting tired.|팔이 슬슬 아파요.
+787|The room is spinning.|방이 빙글빙글 돌아요.
+788|What are they going to do to my heart?|제 심장에 뭘 하려는 거예요?
+789|What if they find a blockage?|막힌 걸 발견하면요?
+790|What happens in the cath lab?|Cath lab에서 뭐 하는 거예요?
+791|Can I sit up after the procedure?|시술 후에 앉아도 돼요?
+792|How should I lie?|어떻게 누워야 해요?
+793|Why am I not feeling better yet?|약 먹었는데 왜 안 나아지죠?
+#D 125|🩺|Mr. Miller|환자|소변줄, 마취 후, ICU, 화상 환자에 대한 표현을 연습한다.
+794|Is this catheter going to hurt?|이 소변줄 넣는 거 아파요?
+795|Is it time for my pain pill?|진통제 먹을 시간인가요?
+796|Can I use my arm normally today?|오늘 팔을 평소처럼 써도 돼요?
+797|Why do you ask about drugs?|약 얘기를 왜 물어보세요?
+798|I feel like I need to pee.|소변이 마려운 느낌이에요.
+799|Doctor, his urine is low and pressure is still 80s.|선생님, 소변량이 적고 혈압이 아직 80대예요.
+800|Where am I? I can't talk!|여기가 어디죠? 말이 안 나와요!
+801|I got burned a couple days ago.|며칠 전에 화상을 입었어요.
+#D 126|📋|Mr. Miller|환자|화상, 복용약, 가족력 등 문진을 진행한다.
+802|My arm is a little sore.|팔이 좀 쑤셔요.
+803|Why do you need all that?|그런 걸 왜 다 여쭤보세요?
+804|I've been feeling awful.|계속 몸이 안 좋아요.
+805|I take a few pills.|약 몇 가지 먹고 있어요.
+806|Why do you ask about my family?|가족 얘기는 왜 물어보세요?
+807|My mother had diabetes.|어머니가 당뇨가 있으셨어요.
+808|What do you mean?|무슨 말씀이세요?
+#D 127|🩸|Mr. Miller|환자|통증, 수술, 혈전, NPO에 대한 문진과 안내를 한다.
+809|It's a sharp pain right here.|바로 여기가 찌르듯이 아파요.
+810|I'm not sure what surgery I'm having.|무슨 수술인지 잘 모르겠어요.
+811|Why do you ask about blood clots?|혈전 얘기는 왜 물어보세요?
+812|He's not himself lately.|요즘 평소 같지 않으세요.
+813|I don't remember anything.|아무것도 기억이 안 나요.
+814|When can I eat?|언제 먹을 수 있어요?
+815|Can I eat now?|이제 먹어도 돼요?
+#D 128|🍬|Mrs. Patel|환자|혈당, 제안 표현, 컨디션, 체중 감소 문진을 연습한다.
+816|Why is my blood sugar high?|혈당이 왜 높죠?
+817|Are you giving me insulin now?|지금 인슐린 주시는 거예요?
+818|I feel shaky and dizzy.|손이 떨리고 어지러워요.
+819|Can you help me with something?|뭐 좀 도와주실 수 있나요?
+820|How are you feeling today?|오늘 기분이 어때요?
+821|Wow, you look happy today!|와, 오늘 기분이 좋아 보이네요!
+822|How was your day?|오늘 하루 어땠어요?
+823|Have you lost any weight lately?|요새 체중 빠진 거 있으세요?
+824|How's your appetite been?|요새 식사는 어떠세요?
+#D 129|💨|Mrs. Patel|환자|환타, 산소, 체위, 수술 전 첫인사 등 표현을 연습한다.
+825|You got all the hard patients again, huh?|또 힘든 환자들 다 맡으셨네요, 그죠?
+826|Why do I need this tube in my nose?|코에 이 관은 왜 달아요?
+827|I just want to sleep after anesthesia.|마취에서 깨면 그냥 자고 싶어요.
+828|How often will you turn me?|얼마나 자주 돌려주실 거예요?
+829|I want a different nurse.|다른 간호사로 바꿔 주세요.
+830|I'm here for surgery. Are you my nurse?|수술 받으러 왔어요. 제 담당 간호사세요?
+831|Is my blood pressure okay?|제 혈압 괜찮아요?
+832|Who are you?|누구세요?
+#D 130|🏥|Mr. Miller|환자|눕기, 둔한 통증, 응급실 보호자 정책을 안내한다.
+833|How should I lie for this?|이거 하려면 어떻게 누워야 해요?
+834|I want to go home right now!|지금 당장 집에 갈래요!
+835|Will it hurt after?|나중에 아플 거예요?
+836|Can my whole family come in?|가족 전부 들어가도 돼요?
+837|I want to go in with my mom.|엄마랑 같이 들어갈래요.
+838|Can we all come in?|다 같이 들어가면 안 돼요?
+#D 131|⏳|Mr. Miller|환자|응급실 대기, 귀 세척, EKG 안내를 진행한다.
+839|Why am I staying in the ER?|왜 응급실에 있어야 해요?
+840|How long will I wait?|얼마나 기다려야 해요?
+841|When will I know my results?|결과는 언제 알 수 있어요?
+842|I finished the urine test.|소변 검사 다 했어요.
+843|Where's the doctor?|의사 선생님은 어디 계세요?
+844|My ear is so plugged up.|귀가 너무 먹먹해요.
+845|Mr. Lee is ready for his appointment.|Lee 씨 진료하실 준비 됐어요.
+846|So what did the EKG show?|EKG는 뭐라고 나왔어요?
+847|Should I take my shirt off?|윗옷 벗어야 해요?
+#D 132|👶|Amy|프리셉터|귀 확인, 아기, 임종, 첫날의 표현을 연습한다.
+848|Is it time for my ear irrigation?|귀 세척할 시간인가요?
+849|How does it look?|어떻게 보여요?
+850|Why do I need irrigation?|세척은 왜 해야 해요?
+851|She won't stop crying.|애가 계속 울어요.
+852|Look at the little girl!|저 꼬마 아가씨 좀 보세요!
+853|She's gone… what do we do now?|돌아가셨어요… 이제 어떻게 하죠?
+854|You look nervous. Everything okay?|긴장돼 보이네요. 괜찮아요?

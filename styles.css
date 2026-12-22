@@ -193,6 +193,8 @@ b,strong{font-weight:700}
 .search-wrap input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:16px;padding:12px 0}
 .search-wrap input::placeholder{color:var(--placeholder)}
 .search-clear{min-width:32px;min-height:32px;border-radius:50%;background:var(--line-soft);color:var(--muted);font-size:13px;display:grid;place-items:center}
+.search-wrap input::-webkit-search-cancel-button,
+.search-wrap input::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
 
 .home-controls{display:flex;flex-direction:column;gap:10px;margin-bottom:10px}
 
@@ -506,6 +508,13 @@ mark{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
 .scn-title{font-size:15px;font-weight:800;line-height:1.35;letter-spacing:-.01em}
 .scn-sub{font-size:12px;color:var(--muted);margin-top:2px}
 .scn-go{font-size:18px;color:var(--brand-2);flex:none}
+/* 롤플레이 검색·필터·Day 카드 */
+.rp-chips{margin-top:10px}
+.chip.role{background:var(--indigo-bg);color:var(--indigo);font-weight:800}
+.scn-card.day .scn-emoji{width:44px;height:44px;font-size:22px;border-radius:13px}
+.scn-card.day .scn-title{font-size:14.5px}
+.scn-card.day .scn-sub{font-size:11.5px}
+.mission-tip{font-size:11.5px;line-height:1.45;color:var(--muted);margin-top:5px;font-weight:500}
 
 /* ---------- roleplay ---------- */
 .rp-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}

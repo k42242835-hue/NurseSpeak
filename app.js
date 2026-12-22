@@ -957,6 +957,9 @@ const DEFAULT_STORE = () => ({
 let store = loadStore();
 let DATA = null;
 let SCEN = null;
+let DAY_SCEN = null;          // 미숨영 Day별 롤플레이 (롤플레이 탭 진입 시 lazy load)
+let dayScenPromise = null;
+let dayScenError = '';
 const byNo = new Map();
 const dayIndex = new Map(); // 'part-day' -> [nos]
 const dayMap = new Map();   // 'part-day' -> day record (title, tips)
@@ -969,6 +972,8 @@ let state = {
   partFilter: 0,
   topic: '',         // 활성 주제 필터 id (복습용 빠른 칩)
   search: '',
+  rpSearch: '',      // 롤플레이 검색어
+  rpFilter: '',      // 롤플레이 필터 ('': 전체, 'comprehensive': 종합 실전, 그 외 주제 id)
   autoKey: '',
   autoKoKey: '',
   listening: false,
@@ -1427,6 +1432,68 @@ function topicCount(topicId) {
   return n;
 }
 
+/* ---------- 롤플레이 : 종합 실전 + 미숨영 Day별(주제별) 검색·필터 ---------- */
+const RP_TOPIC_FILTERS = TOPIC_FILTERS.concat([{ id: 'phone', label: '전화', terms: [] }]);
+function rpTopicLabel(id) {
+  const t = RP_TOPIC_FILTERS.find(x => x.id === id);
+  return t ? t.label : id;
+}
+function allScenarios() {
+  const comp = (SCEN && SCEN.scenarios) ? SCEN.scenarios : [];
+  const day = (DAY_SCEN && DAY_SCEN.scenarios) ? DAY_SCEN.scenarios : [];
+  return comp.concat(day);
+}
+function scenarioHay(s) {
+  if (s._hay) return s._hay;
+  const parts = [s.title || '', s.subtitle || '', s.category || '', s.setting || '', s.npcName || '', s.npcRole || ''];
+  if (s.kind === 'day') {
+    const n = s.day | 0;
+    parts.push('day', String(n), String(n).padStart(2, '0'), String(n).padStart(3, '0'), 'day ' + n, 'day' + String(n).padStart(3, '0'));
+  }
+  (s.topics || []).forEach(t => parts.push(rpTopicLabel(t)));
+  (s.turns || []).forEach(t => {
+    parts.push(t.model || '', t.modelKr || '', t.mission || '', (t.npc && t.npc.en) || '', (t.npc && t.npc.kr) || '');
+  });
+  s._hay = parts.join(' ').toLowerCase();
+  return s._hay;
+}
+function scenarioMatches(s, q, filter) {
+  if (filter === 'comprehensive') { if (s.kind === 'day') return false; }
+  else if (filter && !(s.topics || []).includes(filter)) return false;
+  if (!q) return true;
+  if (/^\d+$/.test(q)) return s.kind === 'day' && (s.day | 0) === parseInt(q, 10);
+  const toks = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const hay = scenarioHay(s);
+  return toks.every(tk => hay.indexOf(tk) >= 0);
+}
+function rpFilterCount(filter) {
+  const all = allScenarios();
+  if (!filter) return all.length;
+  if (filter === 'comprehensive') return all.filter(s => s.kind !== 'day').length;
+  return all.filter(s => (s.topics || []).includes(filter)).length;
+}
+function ensureDayScenarios() {
+  if (DAY_SCEN) return Promise.resolve(DAY_SCEN);
+  if (dayScenPromise) return dayScenPromise;
+  dayScenError = '';
+  dayScenPromise = (async () => {
+    try {
+      const bust = `v=${DATA_VERSION}&t=${Math.floor(Date.now() / 86400000)}`;
+      const res = await fetch(`data/day_scenarios.json?${bust}`, { cache: 'no-cache' });
+      if (!res.ok) throw new Error('day scenarios http ' + res.status);
+      const data = await res.json();
+      DAY_SCEN = data;
+      (data.scenarios || []).forEach(s => scnMap.set(s.id, s));
+      return data;
+    } catch (e) {
+      dayScenError = String((e && e.message) || e);
+      dayScenPromise = null;
+      throw e;
+    }
+  })();
+  return dayScenPromise;
+}
+
 /* =========================================================================
    6. RECOGNITION + COUNTDOWN TIMER
    ========================================================================= */
@@ -1610,7 +1677,12 @@ function gradeActive(spokenText, mode) {
     if (!scn) return;
     const t = scn.turns[s.turnIdx];
     const kw = matchKeywordGroups(text, t.keywords, t.passAt);
-    const g = Object.assign({ mode, spokenText: text }, kw);
+    let g = Object.assign({ mode, spokenText: text, via: 'keywords' }, kw);
+    if (!kw.pass && scn.kind === 'day' && t.model) {
+      // 미숨영 Day별: 핵심 키워드가 조금 모자라도 원문 문장(대안 포함)과 80% 이상 비슷하면 통과
+      const gd = gradeDrill(applyName(t.model), text);
+      if (gd.pass) g = Object.assign(g, { pass: true, via: 'sentence', sentRatio: gd.exactRatio });
+    }
     s.grade = g;
     if (g.pass) { markScenarioTurn(scn, s.turnIdx); toast('통과! 다음 턴으로 넘어가요 👏'); }
     render();
@@ -2351,34 +2423,110 @@ function renderDrillSummary() {
   return h;
 }
 
-/* ---------- SCENARIOS ---------- */
-function renderScenarios() {
-  const scns = SCEN.scenarios;
-  const doneCount = scns.filter(s => store.scenario[s.id] && store.scenario[s.id].done).length;
+/* ---------- SCENARIOS (종합 실전 + 미숨영 Day별) ---------- */
+function rpCardHtml(s, q) {
+  const rec = store.scenario[s.id];
+  const total = s.turns.length;
+  const isDay = s.kind === 'day';
+  const qt = (q || '').trim();
+  const title = qt && !/^\d+$/.test(qt) ? highlight(s.title, qt) : esc(s.title);
+  let chips = `<span class="scn-cat">${esc(s.category)}</span>`;
+  if (isDay) {
+    if (s.npcRole) chips += `<span class="chip role">${esc(s.npcRole)}</span>`;
+    if (rec && rec.done) chips += '<span class="chip ok">✓ 완료</span>';
+    else if (rec && rec.reached) chips += `<span class="chip amber">${rec.reached}/${total} 턴 진행</span>`;
+  } else {
+    chips += (rec && rec.done) ? '<span class="chip ok">✓ 완료</span>'
+      : (rec && rec.reached ? `<span class="chip amber">${rec.reached}/${total} 턴 진행</span>` : `<span class="chip">${total}턴</span>`);
+  }
+  const sub = isDay ? (s.subtitle || ('미숨영 원문 ' + total + '문장')) : (s.subtitle || '');
   return `
-  <div class="scn-intro">
-    <h2>🎭 임상 시나리오 롤플레이</h2>
-    <p>의사·동료·환자·보호자가 먼저 말을 걸면, 미션대로 마이크에 대답하세요. 핵심 키워드가 충분히 들어가면 다음 턴으로 넘어가요. (${doneCount}/${scns.length} 완료)</p>
-  </div>
-  <div class="scn-list">
-    ${scns.map(s => {
-      const rec = store.scenario[s.id];
-      const total = s.turns.length;
-      return `
-      <button class="scn-card" data-action="open-scenario" data-id="${esc(s.id)}">
+      <button class="scn-card ${isDay ? 'day' : ''}" data-action="open-scenario" data-id="${esc(s.id)}">
         <span class="scn-emoji">${s.emoji || '🎬'}</span>
         <span class="scn-body">
-          <span class="scn-cat-row">
-            <span class="scn-cat">${esc(s.category)}</span>
-            ${rec && rec.done ? '<span class="chip ok">✓ 완료</span>' : (rec && rec.reached ? `<span class="chip amber">${rec.reached}/${total} 턴 진행</span>` : `<span class="chip">${total}턴</span>`)}
-          </span>
-          <span class="scn-title" style="display:block">${esc(s.title)}</span>
-          <span class="scn-sub" style="display:block">${esc(s.subtitle || '')}</span>
+          <span class="scn-cat-row">${chips}</span>
+          <span class="scn-title" style="display:block">${title}</span>
+          <span class="scn-sub" style="display:block">${esc(sub)}</span>
         </span>
         <span class="scn-go">▶</span>
       </button>`;
-    }).join('')}
-  </div>`;
+}
+
+function renderRpDynamic() {
+  const q = state.rpSearch.trim();
+  const filter = state.rpFilter;
+  if (!DAY_SCEN) {
+    if (dayScenError) {
+      return `<div class="empty"><span class="e-ico">😢</span>미숨영 Day별 롤플레이를 불러오지 못했어요.<br><small>${esc(dayScenError)}</small>
+        <div class="suggest-row"><button data-action="rp-retry-load">🔄 다시 불러오기</button></div></div>`;
+    }
+    return `<div class="empty"><span class="e-ico">⏳</span>미숨영 Day별 롤플레이 불러오는 중…</div>`;
+  }
+  const list = allScenarios().filter(s => scenarioMatches(s, q, filter));
+  if (!list.length) {
+    return `<div class="empty">
+        <span class="e-ico">🔍</span>
+        ${q ? `<b>“${esc(q)}”</b> 검색 결과가 없어요.` : '해당하는 롤플레이가 없어요.'}
+        <div class="suggest-row">
+          ${['프리셉터', '통증', 'SBAR', '004', '전화'].map(x => `<button data-action="rp-search-suggest" data-q="${esc(x)}">${esc(x)}</button>`).join('')}
+        </div>
+      </div>`;
+  }
+  if (!q && filter === '') {
+    const comp = list.filter(s => s.kind !== 'day');
+    const days = list.filter(s => s.kind === 'day');
+    const compDone = comp.filter(s => store.scenario[s.id] && store.scenario[s.id].done).length;
+    const totalTurns = days.reduce((n, s) => n + s.turns.length, 0);
+    return `
+    <div class="section-title"><h2>🏆 종합 실전 <span style="font-weight:600;font-size:12px;color:var(--muted)">임상 시나리오</span></h2><span class="sub">${comp.length}개 · ${compDone}/${comp.length} 완료</span></div>
+    <div class="scn-list">${comp.map(s => rpCardHtml(s, '')).join('')}</div>
+    <div class="section-title" style="margin-top:16px"><h2>📅 미숨영 Day별 롤플레이</h2><span class="sub">Day 001~132 · ${days.length}일 · 원문 ${totalTurns}문장</span></div>
+    <div class="scn-list">${days.map(s => rpCardHtml(s, '')).join('')}</div>`;
+  }
+  if (filter === 'comprehensive' && !q) {
+    return `<div class="section-title"><h2>🏆 종합 실전</h2><span class="sub">${list.length}개</span></div>
+    <div class="scn-list">${list.map(s => rpCardHtml(s, '')).join('')}</div>`;
+  }
+  const comp = list.filter(s => s.kind !== 'day');
+  const days = list.filter(s => s.kind === 'day');
+  const label = q ? `“<b>${esc(q)}</b>”` : `#${esc(rpTopicLabel(filter))}`;
+  let h = `<div class="search-head"><div class="sh-line">${label} 결과 <b>${list.length}</b>개${(q && filter) ? ` · #${esc(rpTopicLabel(filter))}` : ''}</div></div>`;
+  if (comp.length) h += `<div class="scn-list">${comp.map(s => rpCardHtml(s, q)).join('')}</div>`;
+  if (days.length) {
+    if (comp.length) h += `<div class="section-title" style="margin-top:14px"><h2>📅 미숨영 Day별</h2><span class="sub">${days.length}일</span></div>`;
+    h += `<div class="scn-list">${days.map(s => rpCardHtml(s, q)).join('')}</div>`;
+  }
+  return h;
+}
+
+function updateRpDynamic() {
+  const dyn = document.getElementById('rpDynamic');
+  if (dyn) dyn.innerHTML = renderRpDynamic();
+  const clr = document.getElementById('rpSearchClear');
+  if (clr) clr.classList.toggle('hidden', !state.rpSearch);
+}
+
+function renderScenarios() {
+  if (!DAY_SCEN && !dayScenPromise) {
+    ensureDayScenarios()
+      .then(() => { if (state.tab === 'roleplay' && !state.roleplay) render(); })
+      .catch(() => { if (state.tab === 'roleplay' && !state.roleplay) render(); });
+  }
+  const chips = [{ id: '', label: '전체' }, { id: 'comprehensive', label: '종합 실전' }].concat(RP_TOPIC_FILTERS);
+  return `
+  <div class="scn-intro">
+    <h2>🎭 롤플레이</h2>
+    <p>상대가 먼저 말을 걸면 미션대로 마이크에 대답하세요. <b>종합 실전 10개</b>와 미숨영 원문 그대로 말하는 <b>Day별 롤플레이 132일</b>이 있어요.</p>
+  </div>
+  <div class="search-wrap">
+    <span class="s-ico">🔍</span>
+    <input id="rpSearchInput" type="search" placeholder="검색: Day 번호(004), 프리셉터, 통증, SBAR…" value="${esc(state.rpSearch)}" autocomplete="off" enterkeyhint="search" aria-label="롤플레이 검색">
+    <button id="rpSearchClear" class="search-clear ${state.rpSearch ? '' : 'hidden'}" data-action="rp-search-clear" aria-label="검색어 지우기">✕</button>
+  </div>
+  <div class="topic-chips rp-chips" role="group" aria-label="롤플레이 주제 필터">
+    ${chips.map(c => `<button class="topic-chip ${state.rpFilter === c.id ? 'on' : ''}" data-action="rp-filter" data-filter="${esc(c.id)}">${c.id === 'comprehensive' ? '🏆 종합 실전' : (c.id ? '#' + esc(c.label) : '전체')} <b>${rpFilterCount(c.id)}</b></button>`).join('')}
+  </div>
+  <div id="rpDynamic">${renderRpDynamic()}</div>`;
 }
 
 /* ---------- ROLEPLAY ---------- */
@@ -2413,7 +2561,7 @@ function renderRoleplay() {
     <button class="icon-btn" data-action="back-scenarios" aria-label="시나리오 목록">←</button>
     <div class="ds-title-box">
       <div class="ds-title">${esc(scn.title)}</div>
-      <div class="ds-sub">${esc(scn.category)}</div>
+      <div class="ds-sub">${esc(scn.kind === 'day' ? ('미숨영 · ' + scn.category) : scn.category)}</div>
     </div>
     <span class="ds-count" aria-label="현재 턴">Turn ${r.turnIdx + 1}/${total}</span>
     <button class="icon-btn" data-action="toggle-theme" aria-label="${dark ? '라이트 모드로 전환' : '다크 모드로 전환'}">${dark ? '☀️' : '🌙'}</button>
@@ -2452,6 +2600,7 @@ function renderRoleplay() {
     <div class="mission-card">
       <div class="mission-label">🎯 미션</div>
       <div class="mission-text">${mdBold(mission)}</div>
+      ${t.tip ? `<div class="mission-tip">💡 ${esc(applyName(t.tip))}</div>` : ''}
       <div class="rp-npc-actions">
         <button class="ctrl-btn ${r.showHint ? 'on' : ''}" data-action="rp-toggle-hint">💡 핵심 키워드 힌트</button>
         <button class="ctrl-btn ${r.showModel ? 'on' : ''}" data-action="rp-toggle-model">📖 모범 답안 ${r.showModel ? '숨기기' : '보기'}</button>
@@ -2475,8 +2624,13 @@ function renderRoleplayResult(scn, t, g) {
   const isLast = r.turnIdx === scn.turns.length - 1;
   const passed = g.pass;
   let h = `<div class="result rp-result ${passed ? 'pass' : 'fail'}">`;
-  h += `<div class="result-head"><div class="score">${g.mode === 'self' ? (passed ? '<small>통과</small>' : '<small>다시</small>') : `${g.matchedCount}<small>/${g.total}</small>`}</div><div class="verdict">${passed ? '통과! 👏' : '핵심 키워드를 더 넣어 보세요'}<small>${passed ? '핵심 키워드가 충분히 들어갔어요' : `통과 기준 핵심 키워드 ${g.need}/${g.total}개`}</small></div></div>`;
-  h += `<div class="kw-hint">${t.keywords.map((grp, i) => `<span class="kw-chip ${g.matched[i] ? 'ok' : 'miss'}">${g.matched[i] ? '✓' : '○'} ${esc(applyName(grp[0]))}</span>`).join('')}</div>`;
+  if (g.via === 'sentence') {
+    const pct = Math.round((g.sentRatio || 0) * 100);
+    h += `<div class="result-head"><div class="score">${pct}<small>%</small></div><div class="verdict">통과! 👏<small>원문 문장과 비슷하게 말했어요</small></div></div>`;
+  } else {
+    h += `<div class="result-head"><div class="score">${g.mode === 'self' ? (passed ? '<small>통과</small>' : '<small>다시</small>') : `${g.matchedCount}<small>/${g.total}</small>`}</div><div class="verdict">${passed ? '통과! 👏' : '핵심 키워드를 더 넣어 보세요'}<small>${passed ? '핵심 키워드가 충분히 들어갔어요' : `통과 기준 핵심 키워드 ${g.need}/${g.total}개`}</small></div></div>`;
+    h += `<div class="kw-hint">${t.keywords.map((grp, i) => `<span class="kw-chip ${g.matched[i] ? 'ok' : 'miss'}">${g.matched[i] ? '✓' : '○'} ${esc(applyName(grp[0]))}</span>`).join('')}</div>`;
+  }
   if (g.mode !== 'self' && g.spokenText) {
     h += `<div class="spoken-line"><b>${g.mode === 'text' ? '입력한 대답' : '내가 말한 대답'}</b><span lang="en">${esc(g.spokenText)}</span></div>`;
   }
@@ -2626,6 +2780,11 @@ function onClick(e) {
       state.tab = t;
       if (t === 'drill') state.autoKey = '';
       if (t === 'roleplay' && state.roleplay && state.roleplay.done) { /* keep completion screen */ }
+      if (t === 'roleplay' && !DAY_SCEN) {
+        ensureDayScenarios()
+          .then(() => { if (state.tab === 'roleplay' && !state.roleplay) render(); })
+          .catch(() => { if (state.tab === 'roleplay' && !state.roleplay) render(); });
+      }
       render();
       window.scrollTo(0, 0);
       break;
@@ -2901,6 +3060,33 @@ function onClick(e) {
       break;
     }
     /* ---- roleplay ---- */
+    case 'rp-filter': {
+      state.rpFilter = btn.dataset.filter || '';
+      render();
+      break;
+    }
+    case 'rp-search-clear': {
+      state.rpSearch = '';
+      const inp = document.getElementById('rpSearchInput');
+      if (inp) { inp.value = ''; inp.focus(); }
+      updateRpDynamic();
+      break;
+    }
+    case 'rp-search-suggest': {
+      state.rpSearch = btn.dataset.q || '';
+      state.rpFilter = '';
+      render();
+      window.scrollTo(0, 0);
+      break;
+    }
+    case 'rp-retry-load': {
+      dayScenError = '';
+      ensureDayScenarios()
+        .then(() => { if (state.tab === 'roleplay' && !state.roleplay) render(); })
+        .catch(() => { if (state.tab === 'roleplay' && !state.roleplay) render(); });
+      render();
+      break;
+    }
     case 'open-scenario': {
       const id = btn.dataset.id;
       if (!scnMap.get(id)) break;
@@ -3070,6 +3256,9 @@ function onInput(e) {
   if (t.id === 'searchInput') {
     state.search = t.value;
     updateHomeDynamic();
+  } else if (t.id === 'rpSearchInput') {
+    state.rpSearch = t.value;
+    updateRpDynamic();
   } else if (t.id === 'textInput') {
     const a = activeSess();
     if (a) a.s.textDraft = t.value;

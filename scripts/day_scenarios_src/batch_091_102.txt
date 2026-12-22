@@ -1,0 +1,98 @@
+#D 91|🔁|Rachel|동료 간호사|인수인계, 커버, 마약 폐기 등 동료와 주고받는 요청을 연습한다.
+556|You're taking over from me, right?|제 환자들 이어받으시는 거죠?
+557|It's 7 o'clock—handoff time.|7시네요, 인수인계 시간이에요.
+558|Okay, give me report on your patients.|좋아요, 환자들 리포트 주세요.
+559|I pulled the extra Dilaudid from the Pyxis. Can you come sign it off?|Dilaudid 여분 꺼냈는데 사인 좀 해주실래요?
+560|I'm starting a new insulin drip—gotta double check per policy.|새 인슐린 드립 시작하는데 정책상 같이 확인해야 해요.
+561|I need to run to the bathroom.|화장실 좀 다녀오려고요.
+562|I'm going on lunch.|저 점심 먹으러 가요.
+563|I have to step out for five minutes.|5분만 자리를 비워야 해요.
+564|You've been running all shift. Take your break.|하루 종일 뛰어다녔네요. 휴식 좀 다녀오세요.
+565|Go on and eat lunch.|가서 점심 드세요.
+#D 92|📦|Rachel|동료 간호사|물품 요청, 어려운 환자 도움, 체위 변경 등 동료의 도움을 구한다.
+566|His blood pressure was soft all morning.|아침 내내 혈압이 낮은 편이었어요.
+567|Do you have any saline flushes left?|생리식염수 플러시 남은 거 있어요?
+568|This patient's veins are impossible. I've tried twice.|이 환자 혈관이 도저히 안 잡혀요. 두 번이나 실패했어요.
+569|Lab called about the potassium.|랩에서 포타슘 때문에 전화 왔어요.
+570|Did you get the IV?|IV 잡으셨어요?
+571|Why couldn't you get her IV?|그 환자분 IV는 왜 못 잡으셨어요?
+572|He's been on his back all day. We need to turn him.|환자분이 하루 종일 누워 계세요. 체위를 바꿔야 해요.
+573|I'm setting up the bed for the new admission.|신환 침대 세팅하고 있어요.
+574|The patient is signing his consent for surgery.|환자분이 수술 동의서에 서명하시려고요.
+#D 93|🩻|Tina|간호 보조원|바이탈·혈당 확인, 검사 결과, 신환 차례를 동료와 주고받는다.
+575|I just finished my morning rounds.|아침 라운딩 방금 끝냈어요.
+576|I checked his blood pressure already.|혈압은 이미 재뒀어요.
+577|Why is he in isolation?|그 환자분 왜 격리 중이에요?
+578|Do we still need the mask for him?|그 환자분 마스크 아직 써야 해요?
+579|He's been coughing a lot. Did his test come back?|기침이 심하던데 검사 결과 나왔어요?
+580|How high has her fever been?|열이 얼마나 높았어요?
+581|What are you doing first this morning?|오늘 아침에 뭐부터 하세요?
+582|Who's taking the new admission?|새 환자 누가 받아요?
+583|Charge nurse just called about a new patient.|책임 간호사가 새 환자 생겼다고 방금 전화했어요.
+#D 94|⚖️|Denise|책임 간호사|신환 분배를 양해 구하고 공평한 분배를 요청한다.
+584|Okay, the next admission is for you.|좋아요, 다음 신환은 선생님 차례예요.
+585|You're next on the list for admissions.|다음 입원 배정 순서는 선생님이에요.
+586|I skipped you this time—I gave it to someone else.|이번에는 선생님을 건너뛰고 다른 분께 드렸어요.
+#D 95|🌊|Rachel|동료 간호사|바쁜 날의 인력 부족과 번아웃을 동료와 나눈다.
+587|I see Mr. Lee is back again.|Lee 씨 또 오셨네요.
+588|How's your morning going?|오전 어때요?
+589|How's the unit today?|오늘 병동 어때요?
+590|Why are we getting extra patients?|왜 환자가 더 늘어요?
+591|Where were you yesterday?|어제 어디 근무했어요?
+592|You've been here three days straight?|3일 연속 근무 중이에요?
+593|Can you pick up an extra shift tomorrow?|내일 추가 근무 가능해요?
+594|Did you hear something?|뭔가 들리지 않았어요?
+595|Want to sit for a second?|잠깐 앉아 있을래요?
+596|Did you even take a break?|휴식도 못 가고 일했어요?
+#D 96|🤪|Rachel|동료 간호사|차팅, 번아웃, 농담을 주고받는다.
+597|Are you done with your charting?|차팅 다 끝냈어요?
+598|Can you tell the doctor about the family complaint?|가족 민원 꼭 의사한테 전달해 주세요.
+599|You're getting every crazy patient today.|오늘 이상한 환자들 다 선생님한테 몰리네요.
+600|Why is the ER so packed tonight?|오늘 밤 응급실 왜 이렇게 붐비죠?
+601|How's your shift going?|근무 어때요?
+602|Have you been to Room 4? What's going on in there?|4호실 가봤어요? 거기 난리 났던데요.
+603|What time is it? This shift is taking forever.|몇 시예요? 이 근무 끝나질 않네요.
+604|You okay? You look done.|괜찮아요? 완전 지쳐 보이는데.
+#D 97|📝|Rachel|동료 간호사|기록의 중요성과 간호 실무 범위에 대해 이야기한다.
+605|Should I write that down? It's probably not a big deal.|그거 적어야 돼요? 별일 아닐 것 같은데요.
+606|Do I really need to chart every phone call?|전화 온 것까지 다 차팅해야 해요?
+607|Can you draw his labs and read his EKG?|환자 채혈하고 EKG 판독 좀 해줄래요?
+608|Can you do this wound debridement for me?|이 상처 괴사조직 제거 좀 해줄래요?
+609|So what's his diagnosis? Can you tell me what I have?|그래서 진단명이 뭐예요? 제가 뭔지 알려주세요.
+#D 98|🧴|Rachel|동료 간호사|물품, 수액 준비와 패혈증 환자 케어를 이야기한다.
+610|Can you take another admission?|신환 하나 더 받을 수 있어요?
+611|Where's the oxygen adapter?|산소 어댑터 어디 있어요?
+612|Why is the pump not being used?|펌프는 왜 안 쓰고 있어요?
+613|How's she looking?|환자분 상태 어때 보여요?
+614|How much fluid has she gotten?|수액 얼마나 들어갔어요?
+615|I need a flush for this line.|이 라인 플러시할 게 필요해요.
+616|We're out of flushes?|플러시 다 떨어졌어요?
+#D 99|🧪|Rachel|동료 간호사|수액 종류, 투여 방법, 식이 진행을 이야기한다.
+617|I'm hanging a new bag. What do we need?|새 수액 걸 건데 뭐가 필요해요?
+618|His pressure is still low. What do you want to do?|혈압이 아직도 낮아요. 어떻게 할까요?
+619|Her LR is almost empty.|LR 거의 다 들어가요.
+620|Where's the Zosyn?|Zosyn 어디 있어요?
+621|Are you doing that by the book?|그거 제대로 하는 거예요?
+622|What does the wife want to do?|아내분은 어떻게 하기를 원하세요?
+623|What's her diet order for today?|오늘 식이 오더 어떻게 돼요?
+#D 100|🏖️|Rachel|동료 간호사|가족 문제, 근무 교대, 연차와 퇴근 체크를 주고받는다.
+624|What's going on in 520?|520호는 어떻게 된 거예요?
+625|Where does she go after this?|이 환자분 다음엔 어디로 가세요?
+626|Are you off this weekend?|이번 주말 쉬어요?
+627|Can you switch with me Saturday?|토요일에 저랑 근무 교대해 줄 수 있어요?
+628|Thanks for switching with me.|교대해 줘서 고마워요.
+629|Are you working Halloween?|할로윈에 근무해요?
+630|Where are you going on vacation?|휴가 어디 가요?
+631|I'm out of here!|저 먼저 갈게요!
+#D 101|🕐|Rachel|동료 간호사|시간을 말하는 다양한 표현을 연습한다.
+632|What time is it?|지금 몇 시예요?
+633|Do you have the time?|시간 좀 알려줄래요?
+634|When's the next med due?|다음 약은 몇 시예요?
+635|How long until the labs come back?|랩 결과는 얼마나 걸려요?
+636|Do you know the date? What day is it?|오늘이 몇 일인지 알아요? 무슨 요일이죠?
+#D 102|🪵|Rachel|동료 간호사|징크스와 말 조심 표현을 연습한다.
+637|He's DNR? What if his heart stops here?|DNR이에요? 여기서 심정지가 오면요?
+638|Our raise was, what, a dollar?|우리 인상 오른 게… 1달러였나요?
+639|Wow, how long since the last fall?|와, 마지막 낙상 이후 얼마 만이죠?
+640|She's getting a new antibiotic. Hope she doesn't react.|새 항생제 맞는데 부작용 없으면 좋겠네요.
+641|You've been having a pretty good day, huh?|오늘 꽤 좋은 하루 보내고 있죠?

@@ -15,7 +15,8 @@ index.html          앱 껍데기 (헤더/탭바는 app.js가 렌더) + manifest
 styles.css          모바일 우선 스타일 (44px+ 터치 영역, 최대 760px 컬럼)
 app.js              엔진(정규화·채점·빈칸) + 저장소 + UI (vanilla JS, 의존성 없음)
 data/sentences.json 198 Day · 1,056문장 + Day 꿀팁
-data/scenarios.json 임상 롤플레이 10개 시나리오 (48턴)
+data/scenarios.json 임상 종합 실전 롤플레이 10개 시나리오 (48턴)
+data/day_scenarios.json 미숨영 Day 001~132 롤플레이 132개 시나리오 (854턴 · 원문 문장 그대로)
 manifest.webmanifest PWA 매니페스트 (이름·테마색·standalone·아이콘)
 sw.js               서비스 워커 — 앱 셸/데이터는 network-first, 정적 자산은 SWR
 icon-192.png / icon-512.png / apple-touch-icon.png  앱 아이콘 (scripts/make_icons.py로 생성)
@@ -91,12 +92,20 @@ EOF
   **주제 배지**(`kw`), **상대 대답 안내**(`resp`/`resp_header`)를 카드·배지로 표시.
 - 상단에 현재 문장의 `day_title`·`speaker`·`note`·`group` 상황 바를 항상 표시.
 
-### 2. 임상 시나리오 롤플레이 (10개)
+### 2. 롤플레이 — 종합 실전(10개) + 미숨영 Day별(132일)
 의사 노티(SBAR 저혈압·산소포화도 저하·발열), 간호사 인계, 프리셉터 첫날 체크인, 통증 사정·약물 설명,
 보호자 상태 설명·면회 안내, Rapid Response/CPR, 입실 환자 초기 사정, 퇴원 교육.
 
-- 각 턴: 상대 대사(영어 + 한국어 토글, TTS 자동/수동) → 미션(한국어) + 핵심 키워드 힌트 토글 + 모범 답안 보기/듣기
+- **미숨영 Day별 롤플레이**: `data/day_scenarios.json` (Day 001~132, 854턴). 각 턴의 모범 답안(`model`)은
+  `data/sentences.json` 의 미숨영 원문 `final` 문장 그대로이고, 상대방(NPC) 대사는 미션으로 이어지는 짧은 리드인입니다.
+  Day 카드에는 `Day 004 · 프리셉터 찾기·첫 인사`, `미숨영 원문 7문장`, 상대방 배지(`프리셉터`/`환자`/`의사` …)가 표시됩니다.
+- **검색·필터**: 롤플레이 탭 상단 검색창에서 Day 번호(`004`, `4`), 주제·키워드(`프리셉터`, `인수인계`, `통증`, `SBAR`, `전화`)를 검색하고,
+  칩(`전체` / `🏆 종합 실전` / `#노티·SBAR` `#인계` `#약물·IV` `#환자·통증` `#보호자·설명` `#응급·Code` `#출근·적응` `#전화`)으로 주제별로 모아 봅니다.
+  Day별 데이터는 롤플레이 탭에 처음 들어갈 때 **lazy load** 합니다.
+- 각 턴: 상대 대사(영어 + 한국어 토글, TTS 자동/수동) → 미션(한국어 뜻 + 상황 + 표현 팁) + 핵심 키워드 힌트 토글 + 모범 답안 보기/듣기
   → 마이크(또는 텍스트/스스로 체크) → 핵심 키워드 포함 여부로 통과/재시도 → 다음 턴.
+  Day별 턴은 핵심 키워드가 조금 모자라도 **원문 문장(대안 포함)과 80% 이상 비슷하면 통과** 처리합니다.
+- `data/day_scenarios.json` 재생성: `python3 scripts/build_day_scenarios.py` (NPC 대사 소스: `scripts/day_scenarios_src/batch_*.txt`).
 
 ### 3. 이름 전환 · 화면 테마
 - 상단 프로필(또는 설정 탭)에서 `Seongje` / `Gaeun` / 직접 입력을 고르면 문장·시나리오 속 이름이 바뀝니다.

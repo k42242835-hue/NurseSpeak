@@ -1,0 +1,66 @@
+#D 113|🫧|Mr. Miller|환자|처치 중 짧게 건네는 지시 표현 — 가래, 목마취, 시트 교체 등.
+713|I can't breathe with all this phlegm.|가래 때문에 숨을 못 쉬겠어요.
+714|What is this medicine for?|이 약은 뭐 하는 거예요?
+715|What do you want me to do with my legs?|다리를 어떻게 하라고요?
+716|I'm lying on the sheet.|시트 위에 누워 있는데요.
+717|I don't know how to swallow this tube.|이 관을 어떻게 삼켜야 할지 모르겠어요.
+718|What am I supposed to do with my thumb?|엄지손가락을 뭐 하라고요?
+719|I can't cough it up.|가래가 잘 안 나와요.
+720|I keep sliding down.|계속 아래로 미끄러져요.
+#D 114|🔍|Mr. Miller|환자|처치 중 짧은 지시 2 — 신체검진과 각종 검사 안내.
+721|Here, I brought my urine cup.|여기, 소변컵 가져왔어요.
+722|How do you want me to stand?|어떻게 서면 되나요?
+723|I can't get the urine out.|소변이 안 나와요.
+724|Like I'm having a bowel movement?|대변 볼 때처럼 힘주라는 거죠?
+725|Why are you shining that light?|왜 불을 비추세요?
+726|How long do I have to hold this?|이거 얼마나 오래 버텨야 해요?
+727|Do I need a nasal cannula?|비강 캐뉼라가 필요한가요?
+#D 115|🫄|Mrs. Patel|환자|복부 통증과 소변줄 불편감을 환자가 묘사한다.
+728|My stomach hurts—it feels like little pricks.|배가 콕콕 찌르듯이 아파요.
+729|My stomach feels so full.|배가 묵직한 느낌이에요.
+730|It comes and goes.|간헐적으로 그래요.
+731|It's not that bad, just a little ache.|엄청 아픈 건 아니고 은근히 살살 아파요.
+732|It feels like heartburn.|속이 타는 것 같아요.
+733|This catheter is so uncomfortable.|소변줄이 너무 불편해요.
+734|Will this feeling ever go away?|이 느낌이 없어질까요?
+#D 116|👋|Rachel|동료 간호사|퇴원·외래 인사와 통역 부탁 등 짧은 소통 표현을 연습한다.
+735|Thank you for everything. I'm heading home.|모든 것 감사했어요. 집에 갈게요.
+736|See you next time.|다음에 또 봬요.
+737|My knee is still hurting.|무릎이 아직도 아파요.
+738|What's wrong? You look stressed.|왜 그래요? 스트레스 받아 보이네요.
+739|Which patient is it?|어느 환자분이요?
+740|Don't worry about it.|신경 쓰지 마세요.
+#D 117|🧑‍🤝‍🧑|Rachel|동료 간호사|동료에게 약·물품을 부탁하고, 고칼륨·스파이로미터를 안내한다.
+741|What do you need from the supply room?|물품실에서 뭐 필요한데요?
+742|The patient in 12 is asking for something.|12호 환자분이 뭘 달라고 하세요.
+743|His potassium came back high.|환자분 포타슘이 높게 나왔어요.
+744|The patient doesn't want to use the spirometer.|환자분이 스파이로미터를 안 쓰시려고 해요.
+745|He says he'll do it later.|나중에 하겠다고 하시는데요.
+#D 118|💔|Mr. Miller|환자|흉통과 두근거림을 환자가 묘사하고 처치 후 지시를 안내한다.
+746|I have chest pain.|가슴이 아파요.
+747|Is it bleeding after the injection?|주사 놓은 데서 피 나요?
+748|My heart is racing.|가슴이 너무 두근거려요.
+749|It feels like someone is squeezing my chest.|가슴이 꽉 조이듯이 아파요.
+750|I can't breathe because of the pain.|숨을 못 쉴 것 같이 아파요.
+#D 119|🚶|Mr. Miller|환자|수술 후 첫날 보행, 물 복용, 심호흡을 안내한다.
+751|Do I have to stay in bed today?|오늘 침대에만 있어야 해요?
+752|Can I get up?|일어나도 돼요?
+753|I'm so thirsty.|너무 목말라요.
+754|How should I drink it?|어떻게 마셔야 해요?
+#D 120|💊|Mr. Miller|환자|약 이름과 효과를 설명하고 투약 후 주의사항을 알려준다.
+755|What are these pills for?|이 약들은 뭐예요?
+756|Is this the same medicine I take at home?|집에서 먹던 약이랑 같은 건가요?
+757|There's a new pill here.|안 먹어본 약이 하나 끼어 있네요.
+758|Thanks. What should I watch for?|고마워요. 뭘 조심해야 해요?
+759|My groin feels funny.|사타구니 쪽이 이상한 느낌이에요.
+760|I take a pill for my heart. Can I add something else?|심장약을 먹고 있는데, 다른 걸 같이 먹어도 될까요?
+761|Is this a stomach protector?|이게 위장약이에요?
+#D 121|🔪|Mr. Miller|환자|수술 전후 안내와 퇴원 약 설명을 진행한다.
+762|Where are my meds?|제 약은 어디 있나요?
+763|What do I need to sign before surgery?|수술 전에 뭘 사인해야 해요?
+764|My incision hurts a bit.|수술 부위가 좀 아파요.
+765|Should I keep this binder on?|이 복대 계속 차고 있어야 해요?
+766|How do I prevent bed sores?|욕창은 어떻게 예방해요?
+767|Can I sit up?|일어나 앉아도 돼요?
+768|What about my medications when I go home?|퇴원하면 약은 어떻게 해요?
+769|I hope this new medicine works.|이 새 약이 잘 들었으면 좋겠어요.

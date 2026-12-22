@@ -1,0 +1,103 @@
+#D 50|🩸|Mr. Miller|환자|컨디션 확인, 화장실 동행, 혈당 체크와 채혈을 위해 환자를 찾아간다.
+281|I feel a little weak this morning.|오늘 아침 좀 기운이 없어요.
+282|I need to use the bathroom.|화장실에 가야겠어요.
+283|Are you going to check my sugar now?|지금 혈당 체크하시려고요?
+284|Is it time for my sugar check?|혈당 잴 시간이에요?
+285|Which finger? I hate needles.|어느 손가락이에요? 주사는 싫어요.
+286|Okay, I'm ready. Where are you going to poke?|좋아요, 준비됐어요. 어디 찌르실 건데요?
+287|Good morning—are you here to draw blood?|좋은 아침이에요, 피 뽑으러 오셨어요?
+288|Are you from the lab?|검사실에서 오셨어요?
+289|You're here for what again?|뭐 하러 오셨다고요?
+#D 51|💉|Mr. Miller|환자|드레싱 교체, IV 교체, 터니켓과 주사를 준비한다.
+290|Are you going to change this bandage?|이 붕대 갈아주시려고요?
+291|Is it time for a new IV?|IV 바꿀 때 됐나요?
+292|What are you putting on my arm?|제 팔에 뭐 하는 거예요?
+293|Is this the blood pressure cuff?|이거 혈압 커프예요?
+294|Should I make a fist?|주먹 쥐어야 돼요?
+295|You're not going to poke around, are you?|이리저리 찔러보지는 않으시겠죠?
+296|Please don't dig around for a vein.|혈관 찾는다고 쑤시지 말아 주세요.
+297|Is this going to hurt?|많이 아픈가요?
+298|Will it hurt a lot?|되게 아파요?
+299|Wait—how does it feel?|잠깐, 얼마나 아픈데요?
+#D 52|🫧|Mr. Miller|환자|손 이완, 혈관이 터진 상황, 카테터, 멍에 대해 이야기한다.
+300|Can I move my hand now?|이제 손 움직여도 돼요?
+301|Oh no, what happened?|아이고, 왜 이래요?
+302|Why did it blow?|혈관이 왜 터진 거예요?
+303|Then why use such a big needle?|그럼 왜 이렇게 큰 걸 써요?
+304|That seems too big for me.|제 혈관에는 너무 커 보여요.
+305|I don't understand why you need that size.|왜 그 사이즈가 필요한지 모르겠어요.
+306|Why not a smaller one?|더 작은 걸 쓰면 안 돼요?
+307|Am I going to get a bruise?|멍 들겠어요?
+#D 53|💊|Mr. Miller|환자|복약 안내와 알약 삼키는 방법을 설명한다.
+308|When are you bringing my meds?|약은 언제 가져다주세요?
+309|Are you coming back with my pills?|약 가지러 다시 오시는 거죠?
+310|How long until my medicine?|약은 얼마나 걸려요?
+311|Do I take these all together?|이거 한꺼번에 다 먹는 건가요?
+312|I have trouble swallowing pills.|알약 삼키기가 힘들어요.
+#D 54|🔔|Mr. Miller|환자|화장실 도움, 콜벨 사용법, 라운딩 주기를 안내한다.
+313|I think I need the bathroom.|화장실에 가야 할 것 같아요.
+314|I'll just walk there by myself.|혼자 걸어가면 돼요.
+315|I'd like to walk a little later.|나중에 좀 걷고 싶어요.
+316|How do I call you when I need the bathroom?|화장실 갈 때 어떻게 부르죠?
+317|What if I need help?|도움이 필요하면 어떻게 하죠?
+318|How often will you check on me?|얼마나 자주 보러 오세요?
+#D 55|🩺|Mr. Miller|환자|의사 확인 후 연락드리기, 라운딩 확인을 안내한다.
+319|Did you ask the doctor about my medicine?|제 약에 대해 의사 선생님께 여쭤보셨어요?
+320|When will you know?|언제 알려주실 수 있어요?
+321|Do you know what's going on with me?|제가 어떻게 되는 건지 아세요?
+322|Oh, hi. Is something wrong?|어, 안녕하세요. 무슨 일 있으세요?
+323|Someone's at my door?|누가 문 앞에 왔나요?
+324|Hi, I'm his daughter. Are you her nurse?|안녕하세요, 환자 딸이에요. 담당 간호사세요?
+#D 56|👨‍👩‍👧|Ms. Carter|보호자|병실을 찾아온 보호자와 관계를 확인하고 위로를 전한다.
+325|Yes, I'm here to see my father.|네, 아버지 보러 왔어요.
+326|I've been here every day since he came in.|입원하신 날부터 매일 왔어요.
+327|We're family. Is that okay?|가족이에요. 괜찮죠?
+328|This is my husband, John.|이쪽은 제 남편 John이에요.
+329|My father's condition is so hard to watch.|아버지 상태를 보는 게 정말 힘들어요.
+330|This is so stressful for our family.|우리 가족 모두 너무 스트레스예요.
+331|Are they doing everything they can?|최선을 다하고 계신 거죠?
+#D 57|📅|Ms. Carter|보호자|보호자에게 면회, 휴식, 퇴원 안내를 설명한다.
+332|What can we do for him at home?|집에서는 뭘 해드리면 돼요?
+333|Okay, that makes sense.|네, 무슨 말씀인지 알겠어요.
+334|When can I visit?|면회는 언제 할 수 있어요?
+335|Can I stay the night?|밤에 같이 있어도 돼요?
+336|Will you tell me when he wakes up?|깨어나시면 알려주실 거죠?
+337|How will I know when she's awake?|깨어나신 건 어떻게 알 수 있죠?
+338|What do I need to know for going home?|퇴원할 때 뭘 알아야 해요?
+#D 58|🤫|Ms. Carter|보호자|환자와 1:1로 프라이빗 상담이 필요할 때 보호자를 배려한다.
+339|My husband is here too. Can he stay?|남편도 왔는데 같이 있어도 돼요?
+340|We can talk here with my daughter.|딸이랑 여기서 얘기하면 돼요.
+341|Is something wrong?|무슨 문제라도 있나요?
+342|Should I wait outside?|밖에서 기다릴까요?
+343|I'll be right outside the door.|문 밖에 있을게요.
+344|Where should I go?|어디로 가면 돼요?
+#D 59|🧑‍🤝‍🧑|Rachel|동료 간호사|환자를 옮길 때 동료에게 도움을 요청하고 방향을 맞춘다.
+345|This patient is a two-person assist.|이 환자분은 두 명이 와야 해요.
+346|We need to move Mr. Lee to the stretcher.|Lee 환자분을 간이 침대로 옮겨야 해요.
+347|I'm pushing the bed up.|침대를 위로 밀고 있어요.
+348|Something's blocking the bed.|침대가 뭔가에 걸리네요.
+349|The bed is stuck against the wall.|침대가 벽에 끼었어요.
+#D 60|🛌|Mr. Miller|환자|환자를 옮기며 구령과 체위를 안내한다.
+350|Ready to move on three?|셋에 옮기는 거죠?
+351|Wait, was that on three or after three?|잠깐, 셋 소리에 옮기는 거예요, 셋 세고 나서예요?
+352|Where are we going?|어디로 가요?
+353|Are you moving me to the cart?|간이 침대로 옮겨주시는 거예요?
+354|Which way are we turning?|어느 쪽으로 옮기는 거예요?
+355|Can I go back to bed now?|이제 침대로 다시 가도 돼요?
+356|What do I do with my legs?|다리는 어떻게 해요?
+357|How should I hold my arms?|팔은 어떻게 하는 거예요?
+358|What about my head?|고개는 어떻게 해요?
+#D 61|🏠|Mr. Miller|환자|퇴원하는 환자에게 작별 인사와 후속 진료를 안내한다.
+359|Thank you for everything.|모든 것 감사했습니다.
+360|What should I do after I leave?|퇴원하고 나면 뭐 해야 해요?
+361|Do I need to see anyone again?|다시 누굴 만나야 해요?
+362|What about my hip after discharge?|퇴원 후에 엉덩이는 어쩌죠?
+363|Goodbye, nurse.|안녕히 계세요, 간호사님.
+364|I'm going home now.|이제 집에 가요.
+365|Take care of yourself.|몸 조심하세요.
+#D 62|👘|Mr. Miller|환자|입원 환자에게 환자복 갈아입기를 안내한다.
+366|Why do I have to change clothes?|옷은 왜 갈아입어야 해요?
+367|Should I take everything off?|다 벗어야 해요?
+368|Take off everything?|전부 벗으라고요?
+369|Even my bra?|브래지어도요?
+370|I don't think I can do this alone.|혼자는 못 할 것 같아요.

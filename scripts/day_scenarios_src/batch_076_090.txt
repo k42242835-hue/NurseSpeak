@@ -1,0 +1,112 @@
+#D 76|👨‍⚕️|Dr. Kim|의사|병동 새 간호사가 담당의 Dr. Kim을 처음 찾아가 인사하고 환자 상태를 보고한다.
+459|Yes? Can I help you?|네? 무슨 일이세요?
+460|And you are?|실례지만 누구신가요?
+461|Which patients are you taking today?|오늘 어떤 환자분들 담당하세요?
+462|I've been in the OR all morning.|오전 내내 수술실에 있었어요.
+463|Is something bothering Mr. Miller?|Miller 씨가 뭐 불편해하세요?
+464|How's his urine output?|소변량은 어때요?
+#D 77|📋|Dr. Kim|의사|의사에게 오더를 부탁하고 환자의 우려를 전달한다.
+465|What does she need?|환자분 뭐 필요하세요?
+466|Anything else for her discharge plan?|퇴원 계획에 더 필요한 게 있나요?
+467|How's the patient doing with the plan?|환자분 계획에 대해 어떻게 생각하세요?
+468|Is the patient ready for surgery?|환자분 수술 준비되셨나요?
+469|What about her home medications?|집에서 먹던 약은요?
+470|Is the night schedule okay?|밤 스케줄은 괜찮은가요?
+471|How's he looking on the monitor?|모니터에서 환자 어때 보여요?
+472|Was there anything off with his med list?|약물 목록에 이상한 점 있었어요?
+#D 78|📞|Dr. Kim|의사|전화로 ISBAR 형식에 맞춰 의사에게 환자 상태를 노티한다.
+473|This is Dr. Kim.|Kim입니다.
+474|What's going on with the comfort care patient?|컴포트 케어 환자분은 어떻게 되셨죠?
+475|Yes, I know him. What's going on?|네, 그 환자 알아요. 어떻게 된 거예요?
+476|I'm on rounds. What's the situation?|라운딩 중이에요. 무슨 상황인가요?
+477|Yes, I remember her. Any changes?|네, 그 환자분 기억나요. 뭐 변한 게 있나요?
+#D 79|🎯|Dr. Kim|의사|간호사의 직감과 수치를 근거로 빠르게 노티한다.
+478|Yes, what is it?|네, 무슨 일이죠?
+479|Is something wrong with Mr. Lee?|Lee 씨한테 무슨 일 있나요?
+480|What do you want me to do?|제가 뭘 해드리면 될까요?
+481|What's his pressure right now?|지금 혈압 얼마예요?
+482|How's his oxygen?|산소포화도는 어때요?
+483|What's on the monitor?|모니터에 뭐가 찍히는데요?
+484|What's his heart rate?|맥박은 몇이에요?
+485|Is he edematous?|부종 있나요?
+486|His blood pressure is borderline. What about his metoprolol?|혈압이 경계선이에요. 메토프롤롤은 어떻게 할까요?
+#D 80|☎️|Caller|전화 건 사람|병동으로 걸려온 전화를 받고, 찾는 사람이 없을 때 메시지를 받는다.
+487|Hello, is this the 3I unit?|여보세요, 3I 병동인가요?
+488|Who am I speaking with?|누구신지 여쭤봐도 될까요?
+489|Is this Seongje? I'm looking for nurse Seongje.|Seongje 선생님인가요? 간호사 Seongje 선생님 찾고 있어요.
+490|Is Rachel there?|Rachel 선생님 계세요?
+491|This is Dr. Park's office. Can you pass a message to Rachel?|Park 선생님 오피스인데요. Rachel 선생님께 메시지 전달해 주실 수 있나요?
+#D 81|📱|Unit clerk|병동 직원|병동 데스크로 전화를 걸어 담당자를 연결해 달라고 요청한다.
+492|This is the 3I desk, good morning.|3I 데스크입니다, 좋은 아침이에요.
+493|Which patient is this regarding?|어느 환자분 건이세요?
+494|Are you calling about a specific patient?|특정 환자분 건으로 전화하신 거예요?
+495|Who are you looking for?|누구를 찾으세요?
+496|Sure, one moment.|네, 잠시만요.
+497|Are you worried about the connection?|전화 연결이 끊어질까 봐 그러세요?
+#D 82|🔪|Dana|수술실 직원|수술실에 전화해 환자의 수술·검사 시간을 문의한다.
+498|OR scheduling, this is Dana.|수술실 스케줄링입니다, Dana예요.
+499|Which patient are you calling about?|어느 환자분 건으로 전화하셨어요?
+500|Is this for surgery or a consult?|수술 건이세요, 협진 건이세요?
+501|What procedure are you asking about?|어떤 검사에 대해 물어보시는 거예요?
+#D 83|📶|Dr. Lee|의사|전화 통화 상태가 좋지 않을 때 다시 확인하고 연결한다.
+502|Hello? Hello?|여보세요? 여보세요?
+503|Sorry, what did you say?|죄송해요, 뭐라고 하셨어요?
+504|I think we lost connection.|연결이 끊긴 것 같아요.
+505|So the order was for the...?|그래서 오더가… 뭐였죠?
+506|Did you get that?|들리셨어요?
+507|Is there someone else who knows the patient?|그 환자분 잘 아는 다른 분 계세요?
+#D 84|🛡️|Ms. Carter|보호자|보호자와 전화하면서 신원을 확인하고 환자 정보를 보호한다.
+508|Yes, I'm calling to ask about my father.|네, 아버지에 대해 여쭤보려고 전화했어요.
+509|Just tell me how he's doing.|그냥 어떻게 지내는지 알려주세요.
+510|So you can't tell me anything?|아무것도 알려주실 수 없다는 거예요?
+511|I'm really worried about him.|아버지가 정말 걱정돼요.
+512|I think he should come home right now.|지금 집에 데려가야 한다고 생각해요.
+513|I want to talk to the doctor.|의사 선생님과 얘기하고 싶어요.
+514|When is he coming home?|언제 집에 오나요?
+515|Is he getting discharged today?|오늘 퇴원하는 건가요?
+516|Okay, I'll come get him. What time?|알겠어요, 데리러 갈게요. 몇 시에요?
+517|I don't have my phone on me.|핸드폰을 안 가지고 있어요.
+#D 85|📲|Unit clerk|병동 직원|전화 응대 추가 — 메시지 전달, 담당자 연결을 진행한다.
+518|Can I speak with Rachel?|Rachel 선생님과 통화할 수 있을까요?
+519|Where is Dr. Kim?|Kim 선생님 어디 계세요?
+520|Who is going to manage his nebulizer?|네뷸라이저는 누가 관리하나요?
+521|We're short tonight. Did anyone call in?|오늘 밤 인력이 부족한데, 병가 전화한 사람 있어요?
+522|I have a question for the doctor.|의사 선생님께 여쭐 게 있어요.
+523|Can I talk to Dr. Kim now?|지금 Kim 선생님과 통화할 수 있을까요?
+#D 86|🚨|Mr. Miller|환자|Rapid response를 부르기 전후로 환자를 안심시키고, 도착한 팀에게 상황을 전달한다.
+524|What's happening? Why are you calling people?|무슨 일이에요? 사람들을 왜 부르세요?
+525|Why are all these people coming in?|왜 이렇게 많은 사람들이 오는 거예요?
+526|I'm scared. What are they going to do to me?|무서워요. 사람들이 저한테 뭘 하려는 거예요?
+527|Rapid response team here. What's the story?|래피드 대응팀 도착. 상황이 어떻게 된 거예요?
+#D 87|🆘|Dr. Lee|의사|코드가 시작되고 팀 역할을 분담한다.
+528|You're the recorder.|당신이 기록 담당이에요.
+529|Hold compressions — pulse check.|컴프레션 멈추세요, 맥박 확인.
+530|Rapid team's here. Give me the report.|래피드 팀 도착했어요. 리포트 주세요.
+531|It's in the hallway.|복도에 있어요.
+532|We still need labs.|랩 채혈이 아직 필요해요.
+533|We don't have access yet.|아직 라인이 없어요.
+534|I can't leave the bedside.|제가 침대 곁을 뜰 수가 없어요.
+535|I'm stuck on the cart.|저는 카트에 묶여 있네요.
+#D 88|🔢|Dr. Lee|의사|구두 오더를 확인하고 CPR 중 교대 타이밍을 안내한다.
+536|Give 1 of Epi!|에삐 1 투약하세요!
+537|Give 150mg of Amiodarone IV push please.|IV push로 Amiodarone 150mg 주세요.
+538|How much time left in this cycle?|이번 사이클 얼마나 남았죠?
+539|Give me an update.|지금까지 상황 어때요?
+540|How's CJ doing?|CJ은 좀 어때요?
+541|People are waiting behind CJ.|CJ 뒤에 교대할 사람들이 기다려요.
+542|The compressions look too fast.|컴프레션이 너무 빨라 보여요.
+543|CJ's elbows are bent.|CJ 팔꿈치가 굽어 있어요.
+#D 89|💓|Rachel|동료 간호사|ROSC 또는 사망 선고 후 동료에게 환자 상태를 보고한다.
+544|Is there a pulse?|맥박 잡히나요?
+545|Did we get a rhythm back?|자발순환 돌아왔어요?
+546|What time did the doctor pronounce him?|선생님이 몇 시에 사망 선고하셨어요?
+547|I'm so sorry. What should I put in the report?|정말 안타깝네요. 리포트에 뭐라고 적을까요?
+#D 90|📣|Rachel|동료 간호사|코드 상황에서 콜아웃하고, 끝난 뒤 디브리핑한다.
+548|He's not responding and he's barely breathing!|환자분 반응이 없고 숨이 거의 없어요!
+549|He's unresponsive and I can't find a pulse!|반응도 없고 맥박도 안 잡혀요!
+550|The crash cart's in the hallway—we need it fast!|크래시 카트가 복도에 있어요, 빨리 가져와야 해요!
+551|I can't hold him down alone!|저 혼자서는 환자분을 못 잡겠어요!
+552|Someone start compressions!|누가 컴프레션 시작해 주세요!
+553|No one is ventilating the patient!|환자분 환기가 안 되고 있어요!
+554|His rhythm just changed—he's dropping fast!|리듬이 방금 바뀌었어요, 상태가 급격히 나빠져요!
+555|Everyone, gather around.|다들 모여 주세요.

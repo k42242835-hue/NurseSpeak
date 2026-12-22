@@ -1,0 +1,106 @@
+#D 1|🏥|Staff|병원 직원|병원 첫날, 오리엔테이션 장소를 찾으려고 복도를 서성이고 있다.
+1|Excuse me—you look a little lost. Can I help you?|저기요, 좀 헤매시는 것 같아 보이는데 도와드릴까요?
+2|Welcome to the hospital! What brings you in today?|병원에 오신 걸 환영해요! 오늘 무슨 일로 오셨어요?
+3|First time here? This building is huge, isn't it?|처음 오셨나요? 건물이 엄청 크죠?
+4|Good morning! Can I help you find something?|좋은 아침이에요! 뭐 찾으시는 거 도와드릴까요?
+5|Sure, what are you looking for?|그럼요, 어디를 찾고 계세요?
+6|Hi there! Do you need some help?|안녕하세요! 뭐 도와드릴까요?
+7|Hello, is there a problem with your badge?|안녕하세요, 사원증에 문제가 있으세요?
+#D 2|🪪|Jenny|인사팀 직원|출근 첫날, 인사팀 창구에서 체크인과 입사 절차를 진행하고 있다.
+8|Good morning! Before you go up to the unit, we need to get you set up.|좋은 아침이에요! 병동에 올라가기 전에 등록할 게 몇 가지 있어요.
+9|Next, we have a couple of pre-employment steps to complete.|다음으로, 입사 전 절차 몇 가지를 마쳐야 해요.
+10|One more thing—you parked in the garage this morning, right?|하나 더, 오늘 아침 주차장에 차 대셨죠?
+11|Is there anything else I can help you find?|그 밖에 찾는 거 도와드릴 게 있을까요?
+#D 3|🧭|Marcus|병원 직원|병동으로 가는 길과 화장실 위치를 지나가던 직원에게 물어본다.
+12|You look like you're looking for a unit. Which one?|병동을 찾고 계신 것 같네요. 어느 병동이세요?
+13|Is there a doctor or an office you're trying to find?|찾으시는 선생님이나 오피스가 있으세요?
+14|Excuse me, could you tell me where the restroom is?|실례지만 화장실이 어디인지 알려주시겠어요?
+15|Is this the way to the ICU wing?|이쪽으로 가면 ICU 구역인가요?
+16|Hey, you've been walking in circles. Do you need help?|저기요, 계속 빙 도시는 것 같아서요. 도와드릴까요?
+17|Knock, knock! Anyone in the bathroom?|똑똑! 안에 누구 계세요?
+#D 4|👋|Amy|프리셉터|오리엔테이션 첫날, 병동에서 프리셉터 Amy를 찾아 첫인사를 나눈다.
+18|Good morning! Can I help you with something?|좋은 아침이에요! 뭐 도와드릴까요?
+19|Hi! I'm Amy, the charge nurse. Are you the new orientee?|안녕하세요! 제가 책임 간호사 Amy예요. 새로 오신 오리엔티이신가요?
+20|I'm not sure who your preceptor is. Did they tell you a name?|프리셉터가 누군지는 잘 모르겠어요. 이름을 들으셨어요?
+21|Sure. Who are you looking for?|그럼요. 누구를 찾고 계세요?
+22|I'm not sure who your preceptor is. Someone at the desk might know.|프리셉터가 누군지 저는 잘 모르겠어요. 데스크 쪽에서 알지도 몰라요.
+23|Hi! You must be the new orientee.|안녕하세요! 새로 오신 오리엔티이시죠?
+24|Nice to meet you too. You can follow me today.|저도 만나서 반가워요. 오늘은 저를 따라다니세요.
+#D 5|🧑‍🏫|Amy|프리셉터|프리셉터 Amy가 신규 간호사에게 경력을 물어본다.
+25|Hi, I'm Amy. Are you our new nurse?|안녕하세요, Amy예요. 새로 오신 간호사이신가요?
+26|So tell me a little about your nursing experience.|어떤 간호 경력이 있으신지 조금 말씀해 주세요.
+27|And what was your background?|주로 어떤 분야에서 일하셨어요?
+#D 6|📋|Amy|프리셉터|오리엔테이션 첫날, 프리셉터가 병동 시설과 기본 업무를 안내한다.
+28|Welcome to the unit! Make yourself at home.|병동에 오신 걸 환영해요! 편하게 계세요.
+29|Okay, this is how we set up a room. There's a lot to remember.|좋아요, 병실 세팅은 이렇게 해요. 외울 게 많죠.
+30|Now let me show you how the supply cabinet is organized.|이제 물품 캐비닛이 어떻게 정리되어 있는지 보여줄게요.
+31|So we draw labs at six, then check the vitals, and then...|6시에 채혈하고, 바이탈 확인하고, 그다음에…
+32|You chart under the flowsheet tab, not the notes tab. Make sense?|차팅은 노트 탭이 아니라 플로우시트 탭에 해요. 이해돼요?
+33|So we always scan the wristband before we give the med.|그래서 약 주기 전에 항상 팔찌를 스캔해요.
+34|This is the report sheet. It has all your patients on one page.|이게 리포트 시트예요. 한 장에 환자들이 다 들어가 있죠.
+#D 7|🔁|Amy|프리셉터|프리셉터가 시범을 보이고, 신규 간호사가 배운 것을 다시 확인하며 따라 한다.
+35|So first you check the order, then the expiration date.|먼저 오더를 확인하고, 그다음 유효기간을 봐요.
+36|Watch how I prime the line. It takes a minute.|라인 프라임하는 거 보세요. 좀 걸려요.
+37|I'm going to hang the IV now.|지금 IV 걸 거예요.
+38|Okay, now you draw it up, and I'll watch.|좋아요, 이제 직접 뽑아 보세요. 제가 볼게요.
+39|You did that all by yourself this time!|이번엔 혼자 다 해냈네요!
+40|You seem much more comfortable than last week.|지난주보다 훨씬 편해 보이네요.
+41|…so we titrate the drip to keep the MAP above 65.|…그래서 MAP이 65 이상 유지되게 수액 속도를 조절해요.
+42|First we check the blood return, then we flush it with saline.|먼저 블러드 리턴 확인하고, 생리식염수로 플러시해요.
+#D 8|🌱|Amy|프리셉터|프리셉터와 신규 간호사가 서로 코칭하고 격려하는 한 장면.
+43|I feel ready to try one on my own today.|오늘은 혼자 한번 해보고 싶어요.
+44|I've never done this dressing change before. I'm a little nervous.|이 드레싱 교환은 처음이라 좀 긴장돼요.
+45|I'm not sure why this patient's heart rate is dropping.|이 환자분 심박수가 왜 떨어지는지 모르겠어요.
+46|I still have so many questions.|아직 궁금한 게 너무 많아요.
+47|Everyone here does things a different way. I'm confused.|여기 사람들 다 방식이 달라서 헷갈려요.
+#D 9|😮‍💨|Amy|프리셉터|첫 근무를 앞두고 프리셉터가 긴장한 신규 간호사의 마음을 물어본다.
+48|How are you feeling this morning?|오늘 아침 기분이 어때요?
+49|So, first day on the floor. How are you feeling?|자, 첫 병동 근무네요. 기분이 어때요?
+50|Are you ready to get started?|시작할 준비 되셨어요?
+51|Have you used this pump before?|이 펌프 써보셨어요?
+52|Okay, let's try it together.|좋아요, 같이 해봐요.
+53|I'll be watching closely. You'll be fine.|제가 옆에서 잘 볼게요. 잘할 거예요.
+#D 10|🤝|Amy|프리셉터|병동 동료들이 새로 온 신규 간호사를 반갑게 맞아 준다.
+54|Welcome to the team!|팀에 오신 걸 환영해요!
+55|The whole unit is so glad to have you.|병동 식구들 모두 선생님 오셔서 기뻐요.
+56|Nice to have you with us today.|오늘 함께하게 되어 반가워요.
+57|You look eager this morning.|아침부터 의욕이 넘쳐 보이네요.
+58|We're so happy to have you on our team.|우리 팀이 되어 정말 기뻐요.
+#D 11|✍️|Amy|프리셉터|프리셉터가 가르치는 방식과 신규의 학습 스타일을 맞춰 가고 있다.
+59|Let me just demonstrate it first—does that work for you?|먼저 시범 보여줄게요. 그렇게 배우는 게 편해요?
+60|So you learn best by reading the policies?|규정집 읽으면서 배우는 게 제일 편해요?
+61|Okay, watch me first and then you can try.|좋아요, 제가 먼저 보여주고 나서 해보세요.
+62|I'll walk you through every step.|모든 단계를 하나하나 짚어줄게요.
+63|Go ahead and try, and I'll step in if you need me.|해보세요. 필요하면 제가 끼어들게요.
+#D 12|⏰|Amy|프리셉터|바쁜 오전, 프리셉터가 신규 간호사의 진행 상황을 확인하러 온다.
+64|Hey—how's it going? Are you keeping up?|어때요? 잘 따라가고 있어요?
+65|So, how are you keeping up with the 10 o'clock meds?|10시 약은 잘 따라가고 있어요?
+66|You look a little overwhelmed. Everything okay?|좀 벅차 보이는데 괜찮아요?
+#D 13|📝|Amy|프리셉터|근무 끝무렵, 프리셉터가 피드백을 주고 더 배울 점을 함께 이야기한다.
+67|You look like you're getting into a rhythm.|이제 리듬을 타는 것 같아 보이네요.
+68|You did well today. Any questions for me?|오늘 잘했어요. 나한테 궁금한 거 있어요?
+69|You're doing fine. Anything on your mind?|잘하고 있어요. 신경 쓰이는 거 있어요?
+70|End of the shift! Any last thoughts?|근무 끝! 마지막으로 드는 생각 있어요?
+71|Before we leave, do you have any questions?|퇴근 전에 질문 있어요?
+72|Talk to me—you seem worried.|얘기해 보세요. 뭔가 걱정돼 보여요.
+73|So what's your goal for this rotation?|이번 로테이션 목표가 뭐예요?
+74|Okay, we're done for today. See you next shift!|오늘은 여기까지예요. 다음 근무 때 봐요!
+#D 14|💛|Amy|프리셉터|하루를 함께 보낸 프리셉터에게 고마운 마음을 전한다.
+75|You did great today. You're really catching on.|오늘 정말 잘했어요. 금방 익히네요.
+76|Don't mention it—I'm happy to help.|별말씀을요. 도와드려서 기뻐요.
+77|You're doing fine. That's what I'm here for.|잘하고 있어요. 저는 그러라고 있는 거예요.
+78|I checked on your patients while you were on break.|휴게 시간에 환자분들 봐뒀어요.
+79|Here, let me give you a hand with that.|자, 이거 제가 좀 도와줄게요.
+80|Don't worry. We'll get it done together.|걱정 마세요. 같이 해내요.
+81|You're doing better every day.|날이 갈수록 나아지고 있어요.
+#D 15|🌸|Amy|프리셉터|질문이 많았던 신규 간호사를 인내심 있게 가르쳐 준 프리셉터에게 감사한다.
+82|Take your time. There's no rush.|천천히 하세요. 급할 거 없어요.
+83|You asked a lot of good questions today.|오늘 좋은 질문 많이 하셨네요.
+84|You catch on fast.|배움이 빠르시네요.
+85|Does that make more sense now?|이제 좀 더 이해되세요?
+86|Wow, you did that perfectly! Where did you learn that?|와, 완벽하게 했네요! 어디서 배우셨어요?
+#D 16|❓|Amy|프리셉터|프리셉터가 질문 있냐고 묻자 대답한다.
+87|Okay, we're done with orientation. Any questions?|오리엔테이션은 끝이에요. 질문 있으세요?
+88|Anything else you want to go over?|더 짚어드릴 거 있어요?
+89|What's next on your list?|다음으로 뭐 할 거예요?
+90|Any questions before we move on?|넘어가기 전에 질문 있으세요?

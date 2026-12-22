@@ -1,0 +1,81 @@
+#D 103|🏷️|Rachel|동료 간호사|병원 부서 약어와 기록 용어를 동료와 확인한다.
+642|Wait, what do all these department abbreviations mean again?|잠깐, 이 부서 약어들 다 무슨 뜻이었죠?
+643|Why does he need someone in the room all the time?|환자분한테 왜 계속 누가 붙어 있어야 해요?
+644|How do you read "2/2" in this note?|이 노트에 있는 "2/2"는 어떻게 읽는 거예요?
+645|What's the complaint?|환자분 호소는 뭐예요?
+646|What does BIBA mean?|BIBA가 무슨 뜻이에요?
+647|What does BRBPR mean?|BRBPR이 무슨 뜻이에요?
+648|How's the surgical dressing?|수술 드레싱 상태는 어때요?
+649|What does c/o stand for?|c/o는 뭐의 약자예요?
+650|What does ETOH mean?|ETOH가 무슨 뜻이에요?
+651|What's a gtt?|gtt가 뭐예요?
+#D 104|📖|Rachel|동료 간호사|병원 약어와 기록 용어를 이어서 확인한다.
+652|How high should the head of the bed be?|침대 머리는 얼마나 올려야 해요?
+653|Is she hard of hearing?|환자분 난청 있으세요?
+654|Where's the patient now?|환자분 지금 어디 계세요?
+655|Any blood or bile in the vomit?|구토에 피나 쓸개즙 있었어요?
+656|Where is she?|환자분 어디 계세요?
+657|What are his pupils doing? And what's the POC?|환자분 동공은 어때요? 그리고 POC는 뭐예요?
+658|Did he get nitro before he came in?|입원 전에 니트로 받으셨어요?
+659|What surgery did he have?|무슨 수술 받으셨어요?
+660|How are his vitals?|바이탈은 어때요?
+#D 105|📮|Rachel|동료 간호사|문화, 이름, 우편에 관한 표현을 연습한다.
+661|Did they send the letter to your house?|편지 집으로 보냈대요?
+662|Your name is spelled differently on the chart. How do you say it?|차트에 이름 철자가 다른데, 어떻게 발음하나요?
+#D 106|💰|Denise|널스 매니저|입사 오퍼를 받고 연봉 협상을 진행한다.
+663|We're happy to offer you the position. Do you have any questions?|자리를 제안드리게 되어 기쁩니다. 궁금한 점 있으세요?
+664|The offer is $45 per hour. Does that work for you?|시급 45달러로 제안드렸는데, 괜찮으신가요?
+#D 107|🖥️|Mr. Miller|환자|조영제를 쓰는 CT 검사 전후 안내를 한다.
+665|Before we start, I need to ask a few questions.|시작하기 전에 몇 가지 여쭤볼게요.
+666|Were you okay after the last scan?|저번 촬영 후에 괜찮으셨어요?
+667|What will it feel like?|어떤 느낌이 드나요?
+668|What should I do if the IV hurts?|주사 부위가 아프면 어떡하죠?
+669|Can I have some water?|물 좀 마셔도 돼요?
+670|This drink is so gross.|이거 진짜 맛없어요.
+671|Can I use the bathroom first?|먼저 화장실 좀 다녀와도 돼요?
+#D 108|🩺|Mr. Miller|환자|라운딩에서 담당 간호사로 자신을 소개하고 환자 상태를 묻는다.
+672|Morning… I feel about the same.|좋은 아침… 거의 비슷해요.
+673|Ready when you are.|준비됐어요, 하세요.
+674|Oh, another new face.|어, 또 새로운 얼굴이네요.
+675|Good morning, nurse.|좋은 아침이에요, 간호사님.
+676|Who's taking care of me today?|오늘 누가 저를 봐주세요?
+677|Why do you need to know about my phone?|제 핸드폰은 왜 물어보세요?
+678|Are you okay? Did you need something?|괜찮아요? 뭐 필요하세요?
+#D 109|🤰|Mrs. Kim|환자|증상 확인과 공감, 산과 관련 표현을 연습한다.
+679|You've been so busy.|계속 바쁘셨네요.
+680|I've been waiting for my pain meds for two hours!|진통제를 두 시간이나 기다렸어요!
+681|Good morning, I'm here for admission.|안녕하세요, 입원하러 왔어요.
+682|Is it normal to feel cramping after delivery?|출산 후에 쥐어짜는 통증이 있으면 정상인가요?
+683|My belly feels hard sometimes.|가끔 배가 딱딱하게 뭉쳐요.
+684|I haven't felt much movement today.|오늘은 태동이 잘 안 느껴져요.
+685|It hurts right here.|바로 여기가 아파요.
+686|I feel a little sick to my stomach.|속이 좀 울렁거려요.
+687|I'm so tired, I could close my eyes.|너무 피곤해서 눈이 감겨요.
+688|I just want to lie back down.|그냥 다시 누워 있고 싶어요.
+#D 110|🗣️|Mrs. Kim|환자|증상 묘사, 종교, 보호자 관계에 대한 표현을 연습한다.
+689|Doctor, it's the strangest feeling.|선생님, 정말 이상한 느낌이에요.
+690|It sounds strange, I know.|이상하게 들리는 거 알아요.
+691|My legs have been bothering me.|다리가 계속 불편해요.
+692|Does this look swollen to you?|이거 부어 보이나요?
+693|I have to tell you something before surgery.|수술 전에 꼭 말씀드릴 게 있어요.
+694|Yes, can I see the patient?|네, 환자분 볼 수 있을까요?
+695|Hi, I'm here with her.|안녕하세요, 저는 환자분이랑 같이 왔어요.
+696|I came alone today.|오늘은 혼자 왔어요.
+#D 111|🏥|Rachel|동료 간호사|검진 경험과 검사 절차에 대해 이야기한다.
+697|Did you get your annual checkup this year?|올해 종합검진 받았어요?
+698|What was the first thing you did?|제일 먼저 뭐 했어요?
+699|What next?|그다음엔요?
+700|Did they check your blood pressure?|혈압도 쟀어요?
+701|What did they check at the vitals station?|바이탈 스테이션에서 뭘 쟀어요?
+702|Did you get any scans?|검사 같은 것도 했어요?
+703|Did you get an endoscopy too?|내시경도 받았어요?
+704|How did it end?|그다음은 어떻게 됐어요?
+#D 112|📲|Rachel|동료 간호사|인계, 의사 노티, 영상의학과 전화, 처치 후 환자 안내를 연습한다.
+705|Any special instructions for the patient today?|오늘 환자분 특별한 지시사항 있어요?
+706|At what level should I call you?|어느 수치면 연락드리면 되나요?
+707|Her daughter keeps calling the desk.|따님께서 데스크로 계속 전화하세요.
+708|Radiology here. Can the patient come down?|영상의학과입니다. 환자 내려올 수 있나요?
+709|Do you know if the labs were drawn?|랩 채혈했는지 알아요?
+710|How's she doing today? Any news?|오늘 환자분 어떠세요? 새 소식 있어요?
+711|Anything to know about that patient?|그 환자분에 대해 알아둘 거 있어요?
+712|All done?|다 됐어요?

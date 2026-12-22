@@ -1,0 +1,104 @@
+#D 35|🍽️|Rachel|동료 간호사|위장계 문제를 가진 환자를 인수인계한다.
+192|What about the GI patient in Bed 5?|5번 침상 위장계 환자분은요?
+193|How's the new ostomy?|새 장루는 어때요?
+194|Anything to know before I give her meds?|약 주기 전에 알아둘 게 있나요?
+195|Any vomiting overnight?|밤새 구토 있었어요?
+#D 36|🚫|Rachel|동료 간호사|금식과 식이 종류에 대해 인수인계한다.
+196|What's her diet?|식이는 어떻게 돼요?
+197|And what diet options do we have written?|기록된 식이 종류는 뭐가 있어요?
+#D 37|🚻|Rachel|동료 간호사|대소변 관리와 요실금 케어를 인수인계한다.
+198|How was your shift?|근무는 어땠어요?
+199|Is he continent?|대소변 가리실 수 있으세요?
+200|What does he wear for incontinence?|실금용으로 뭐 입으세요?
+201|Does he use briefs or pads?|기저귀형이에요, 패드형이에요?
+202|What kind of underwear does he use?|어떤 속옷을 입으세요?
+203|Does she have a Foley?|소변줄 있으세요?
+204|Did the bladder scan show retention?|방광 스캔 잔뇨 증가로 나왔어요?
+205|Does he need catheterization orders?|도뇨 오더가 있나요?
+#D 38|🧪|Rachel|동료 간호사|랩 결과와 수치를 인수인계한다.
+206|Are the labs back?|랩 결과 나왔어요?
+207|Did the labs come back yet?|랩 결과 아직 안 나왔어요?
+208|Did the lab get the specimen?|랩에서 검체 받았대요?
+209|Where are the labs?|랩은 어디 있고요?
+210|Any critical labs?|크리티컬 랩 있나요?
+211|How are the renal labs?|신장 수치는 어때요?
+212|Any blood transfusion orders?|수혈 오더 있나요?
+213|What was the white count?|백혈구 수치는 어땠어요?
+#D 39|💉|Rachel|동료 간호사|IV 라인과 hard stick 환자를 인수인계한다.
+214|What IV access does she have?|IV 라인 어떻게 잡혀 있어요?
+215|And the other patient's IV?|다른 환자분 IV는요?
+216|Does his IV work?|그 환자분 IV 잘 들어가요?
+217|Anything special for his right arm?|오른팔 관련 주의사항 있나요?
+218|Did you put the pink clip on?|핑크 클립 채웠어요?
+219|When's the PICC dressing due?|PICC 드레싱은 언제예요?
+220|What lines does she have?|환자분 라인은 뭐뭐 있어요?
+221|Any luck with his IV?|그 환자분 IV 잡으셨어요?
+#D 40|🎛️|Rachel|동료 간호사|인슐린 펌프와 JP 드레인에 대해 인수인계한다.
+222|Does he manage his own insulin?|인슐린은 환자분이 직접 관리하세요?
+223|Anything draining?|배액관 쪽은 어때요?
+#D 41|🩹|Rachel|동료 간호사|피부, 욕창, 상처를 인수인계한다.
+224|How's her skin?|피부 상태 어때요?
+225|Any pressure ulcers?|욕창 있으세요?
+226|Has the skin specialist been consulted?|피부 전문가 컨설트 들어갔어요?
+227|Is wound care involved?|상처 치료 컨설트 들어갔어요?
+228|Anything to know about her skin?|피부 관련 알아둘 점 있나요?
+229|What does the incision look like?|절개 부위는 어떻게 생겼어요?
+230|How was the incision closed?|절개는 어떻게 닫혀 있어요?
+231|Where's the incision?|절개 위치가 어디예요?
+#D 42|💊|Rachel|동료 간호사|패치, PCA, Vanco 등 약물 인수인계를 한다.
+232|Has he had anything for pain?|진통제 뭐 들어갔어요?
+233|When's his next pain med?|다음 진통제는 언제예요?
+234|I'm heading out soon.|저 곧 퇴근해요.
+235|Anything on her back?|등 쪽에 붙인 거 있나요?
+236|And the fentanyl patch?|펜타닐 패치는요?
+237|When's the Vanco trough?|반코 트로프는 언제예요?
+#D 43|👪|Rachel|동료 간호사|가족 관계와 케어 계획을 인수인계한다.
+238|Any family to know about?|알아둘 가족분 있으세요?
+239|Anything about her family?|환자분 가족 관계에 특이사항 있어요?
+240|What's the discharge plan?|퇴원 계획은 어때요?
+241|And the ostomy patient's plan?|장루 환자분 계획은요?
+242|How's the IV site?|IV 부위는 어때요?
+243|When's he going home?|환자분 언제 퇴원해요?
+#D 44|💭|Rachel|동료 간호사|말이 갑자기 생각나지 않을 때 표현과 근무 마무리 인사.
+244|So who's on your list for Bed 12?|12번 침상은 누구 담당이에요?
+245|What's the name of that tube in his chest?|환자 가슴에 있는 관 이름이 뭐였죠?
+246|How was your night?|밤 근무 어땠어요?
+247|How's he been since the surgery?|수술 후로 어떻게 지내셨어요?
+248|Everything okay with the last patient?|마지막 환자분은 괜찮으세요?
+#D 45|👋|Mr. Miller|환자|아침 라운딩에서 새로 담당이 된 환자 Mr. Miller를 찾아간다.
+249|Are you my nurse today?|오늘 제 담당 간호사세요?
+250|Good morning—who are you?|좋은 아침이에요, 누구세요?
+251|Do you need my information?|제 정보가 필요하세요?
+252|I already told the other nurse all of this.|아까 다른 간호사한테 다 말했는데요?
+253|It's my birthday tomorrow!|내일이 제 생일이에요!
+254|I'm William Miller. Nobody really calls me William.|William Miller인데, 저를 William이라고 부르는 사람은 없어요.
+255|Hello, nurse.|안녕하세요, 간호사님.
+256|What are you doing first?|먼저 뭐 하시려고요?
+257|I'm in so much pain.|너무 아파요.
+258|It hurts all over.|온몸이 다 아파요.
+#D 46|😖|Mr. Miller|환자|환자의 통증 점수, 양상, 진통제 설명을 함께 이야기한다.
+259|It really hurts.|정말 아파요.
+260|What do you mean by the scale?|그 점수는 어떻게 보는 거예요?
+261|It's a strange pain. Hard to describe.|이상한 통증이에요. 설명하기 어렵네요.
+262|It's here in my chest, and it goes down my arm.|여기 가슴이 아프고, 팔로 내려가요.
+263|Can you make it go away completely?|완전히 없애주실 수는 없어요?
+264|Will it stop hurting?|언제 안 아플까요?
+265|Is it always going to be this bad?|계속 이렇게 아픈 건가요?
+266|When will the medicine work?|약은 언제부터 들어요?
+#D 47|🤧|Mr. Miller|환자|환자에게 음식과 약 알러지 반응을 물어본다.
+267|Is there anything else you need to ask me?|더 물어보실 거 있으세요?
+268|Penicillin. I had it once when I was little.|페니실린이요. 어릴 때 한 번 먹은 적 있긴 해요.
+#D 48|🛏️|Mr. Miller|환자|환자의 침대 자세를 바꾸고 일으켜 앉는다.
+269|I can't sit up on my own.|혼자서는 못 일어나겠어요.
+270|You're going to lift me?|저를 올려주시는 거예요?
+271|I want to get up.|일어나고 싶어요.
+272|Why is the bed moving?|침대가 왜 움직여요?
+273|I've been lying here all day.|하루 종일 누워만 있었어요.
+274|Why is it so hard to get up today?|오늘은 왜 이렇게 일어나기 힘들죠?
+#D 49|⚠️|Mr. Miller|환자|일어서기 전 안전 확인과 어지러움 예방을 위해 환자를 돕는다.
+275|My belly hurts when I move.|움직이면 배가 아파요.
+276|Can I stand up now?|이제 일어나도 돼요?
+277|I'm ready to stand.|일어날 준비 됐어요.
+278|What are you doing with my legs?|제 다리를 어떻게 하시려고요?
+279|Is it okay that I feel a bit off?|좀 어질어질한데 괜찮은 거죠?
+280|I feel a little dizzy.|좀 어지러워요.
