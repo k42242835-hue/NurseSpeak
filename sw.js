@@ -130,15 +130,19 @@ function staleWhileRevalidate(event, request, rel) {
   })());
 }
 
-/* 신경망 음성 MP3: cache-first — 한 번 받은 파일은 캐시에서 즉시, 없으면 네트워크에서 받아 저장 */
+/* 신경망 음성 MP3: cache-first — 한 번 받은 파일은 캐시에서 즉시, 없으면 네트워크에서 받아 저장.
+ * <audio>는 Range 헤더를 붙여 요청하고 서버(GitHub Pages)는 206으로 답하기 때문에
+ * 206 응답은 Cache API에 저장할 수 없다. 그래서 Range 없는 전체 요청으로 받아 200을 저장·응답한다.
+ * (지금은 항상 처음부터 재생하므로 전체 200 응답이면 충분하다) */
 async function audioCacheFirst(event, request) {
   const cache = await caches.open(AUDIO_CACHE);
-  const cached = await cache.match(request);
+  const fullReq = new Request(request.url, { method: 'GET', credentials: 'same-origin' });
+  const cached = await cache.match(fullReq);
   if (cached) return cached;
   try {
-    const fresh = await fetch(request);
-    if (fresh && fresh.ok) {
-      event.waitUntil(cache.put(request, fresh.clone()).catch(() => {}));
+    const fresh = await fetch(fullReq);
+    if (fresh && fresh.status === 200) {
+      event.waitUntil(cache.put(fullReq, fresh.clone()).catch(() => {}));
     }
     return fresh;
   } catch (e) {
