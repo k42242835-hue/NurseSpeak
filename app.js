@@ -8,7 +8,7 @@
 
 const PASS_RATE = 80;
 const MAX_STAGES = 5; // 단어 수에 따라 2~5단계로 자동 조절 (1~2어:2 · 3~9어:3 · 10~13어:4 · ≥14어:5)
-const DATA_VERSION = 3;
+const DATA_VERSION = 4;
 const STORE_KEY = 'nursespeak_v1';
 
 /* =========================================================================

@@ -5,7 +5,7 @@
  *   (자주 업데이트되는 웹앱이 캐시 때문에 구버전에 갇히지 않도록)
  * - 아이콘·manifest 같은 정적 자산은 stale-while-revalidate로 즉시 응답한다.
  */
-const CACHE_NAME = 'nursespeak-v2';
+const CACHE_NAME = 'nursespeak-v3';
 
 // scope 기준 상대 경로. 배포 위치가 바뀌어도 동작하도록 상대 경로로 관리한다.
 const CORE_FILES = [
