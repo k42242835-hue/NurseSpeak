@@ -8,7 +8,7 @@
  *   실제 재생 요청이 온 파일만 별도 캐시에 담아(cache-first) 한 번 들은 문장은
  *   오프라인·재재생 시 즉시 나오게 한다.
  */
-const CACHE_NAME = 'nursespeak-v7';
+const CACHE_NAME = 'nursespeak-v8';
 const AUDIO_CACHE = 'nursespeak-audio-v1';
 
 // scope 기준 상대 경로. 배포 위치가 바뀌어도 동작하도록 상대 경로로 관리한다.
