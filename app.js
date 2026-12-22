@@ -1497,17 +1497,92 @@ function ensureDayScenarios() {
 /* =========================================================================
    6. RECOGNITION + COUNTDOWN TIMER
    ========================================================================= */
+/* ---------- SpeechRecognition: continuous + 침묵 자동 종료 + 조기 onend 자동 재시작 ----------
+   - 롤플레이: continuous=true, 마지막 onresult 뒤 4.0초 침묵이면 자동 종료·채점
+   - 드릴: continuous=true, 마지막 onresult 뒤 2.8초 침묵이면 자동 종료·채점
+   - 아무 말 없이 대기하면 8초 뒤 기존 안내 메시지
+   - 삼성 브라우저·Android Chrome 등은 continuous=true여도 onend를 조기에 끊으므로,
+     사용자가 멈췄거나(탭) 침묵 타이머가 끝난 게 아니면 조용히 재시작하고
+     확정된 텍스트(accumulatedTranscript) 뒤에 새 결과를 이어 붙인다.
+   - 재시작 횟수 상한(안전장치)을 넘거나 aborted·권한 오류면 재시작하지 않고 중단/채점. */
+const RECOG_SILENCE_MS = { roleplay: 4000, drill: 2800 };
+const RECOG_NOSPEECH_MS = 8000;
+const RECOG_MAX_RESTARTS = 12;
+const RECOG_RESTART_DELAY_MS = 140;
+
 let recog = null;
 let recogFinished = false;
+let recogStopping = false;
+let recogKind = '';               // 'roleplay' | 'drill'
+let recogInstanceId = 0;          // 재시작 세대 토큰 (이전 인스턴스의 늦은 이벤트 무시)
+let recogRestarts = 0;
+let accumulatedTranscript = '';   // 재시작 이전까지 확정된 텍스트
+let recogInstFinals = {};         // 현재 인스턴스 확정 결과: resultIndex -> text
+let recogInstInterim = {};        // 현재 인스턴스 임시 결과: resultIndex -> text
+let silenceTimer = null;          // 마지막 발화 뒤 침묵 자동 종료
+let noSpeechTimer = null;         // 아무 말 없이 대기하는 경우
+let recogRestartTimer = null;
 let cdInterval = null, cdEndAt = 0, cdTotalSec = 0;
 
 function micSupported() {
   return typeof window !== 'undefined' && !!(window.SpeechRecognition || window.webkitSpeechRecognition);
 }
+function joinTranscriptParts() {
+  const out = [];
+  for (let i = 0; i < arguments.length; i++) {
+    const p = String(arguments[i] == null ? '' : arguments[i]).replace(/\s+/g, ' ').trim();
+    if (p) out.push(p);
+  }
+  return out.join(' ');
+}
+function recogSortedText(map) {
+  return Object.keys(map).map(Number).sort((x, y) => x - y)
+    .map(k => map[k]).filter(Boolean).join(' ');
+}
+function recogCombinedText() {
+  return joinTranscriptParts(accumulatedTranscript, recogSortedText(recogInstFinals), recogSortedText(recogInstInterim));
+}
+function resetRecogBuffer() {
+  accumulatedTranscript = '';
+  recogInstFinals = {};
+  recogInstInterim = {};
+}
+function foldRecogInstance() {
+  // 이번 인스턴스에서 들린 확정 텍스트(+아직 확정되지 않은 임시 꼬리)를 누적에 합치고 버퍼를 비운다
+  accumulatedTranscript = joinTranscriptParts(accumulatedTranscript, recogSortedText(recogInstFinals), recogSortedText(recogInstInterim));
+  recogInstFinals = {};
+  recogInstInterim = {};
+}
+function updateLiveTranscriptUI() {
+  state.liveTranscript = recogCombinedText();
+  const el = typeof document !== 'undefined' && document.getElementById('liveTranscript');
+  if (el) el.textContent = state.liveTranscript;
+}
+function clearRecogTimers() {
+  clearTimeout(silenceTimer); silenceTimer = null;
+  clearTimeout(noSpeechTimer); noSpeechTimer = null;
+  clearTimeout(recogRestartTimer); recogRestartTimer = null;
+}
+function silenceMsForRecog() {
+  return recogKind === 'drill' ? RECOG_SILENCE_MS.drill : RECOG_SILENCE_MS.roleplay;
+}
+function armSilenceTimer() {
+  clearTimeout(silenceTimer);
+  silenceTimer = setTimeout(() => {
+    silenceTimer = null;
+    if (!state.listening || recogStopping || recogFinished) return;
+    finishRecognitionNow();   // 마지막 발화 뒤 충분히 조용함 → 자동 종료·채점
+  }, silenceMsForRecog());
+}
 function stopListeningAndTimer() {
   state.listening = false;
   state.liveTranscript = '';
   clearInterval(cdInterval); cdInterval = null;
+  recogStopping = true;
+  recogInstanceId++;
+  clearRecogTimers();
+  resetRecogBuffer();
+  recogRestarts = 0;
   const a = activeSess();
   if (a && a.s) a.s.listening = false;
   if (recog) {
@@ -1529,7 +1604,9 @@ function toggleMic() {
   startRecognition();
 }
 function stopRecognition() {
-  if (recog) { try { recog.stop(); } catch (e) {} }
+  // 듣는 중에 마이크 버튼을 다시 탭: 지금까지 말한 전체 문장으로 즉시 종료·채점
+  if (!state.listening) return;
+  finishRecognitionNow();
 }
 
 function startRecognition() {
@@ -1542,60 +1619,156 @@ function startRecognition() {
   const a = activeSess();
   if (!a) return;
   recogFinished = false;
+  recogStopping = false;
+  recogRestarts = 0;
+  recogKind = a.kind;             // 'roleplay' | 'drill'
+  resetRecogBuffer();
+  state.listening = true; a.s.listening = true;
+  render();
+  if (!beginRecognitionInstance(false)) return;
+  startCountdown();
+  // 아무 말 없이 대기하는 경우: 넉넉히 8초 뒤 기존 안내 메시지
+  clearTimeout(noSpeechTimer);
+  noSpeechTimer = setTimeout(() => {
+    noSpeechTimer = null;
+    if (!state.listening || recogStopping || recogFinished) return;
+    finishRecognitionNow();
+  }, RECOG_NOSPEECH_MS);
+}
+
+function beginRecognitionInstance(isRestart) {
+  const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
+  const a = activeSess();
+  if (!SR || !a || !state.listening || recogStopping || recogFinished) return false;
+  const myId = ++recogInstanceId;
+  recogInstFinals = {};
+  recogInstInterim = {};
+  let r = null;
   try {
-    recog = new SR();
-    recog.lang = 'en-US';
-    recog.interimResults = true;
-    recog.continuous = false;
-    recog.maxAlternatives = 3;
-    recog.onresult = (ev) => {
-      let text = '';
-      for (let i = 0; i < ev.results.length; i++) text += ev.results[i][0].transcript + ' ';
-      text = text.trim();
-      state.liveTranscript = text;
-      const el = document.getElementById('liveTranscript');
-      if (el) el.textContent = text;
+    r = new SR();
+    recog = r;
+    r.lang = 'en-US';
+    r.interimResults = true;
+    r.continuous = true;          // 1~3초 침묵에 끊기지 않도록 (종료는 silenceTimer·탭으로 관리)
+    r.maxAlternatives = 3;
+    r.onresult = (ev) => {
+      if (myId !== recogInstanceId) return;
+      if (!ev || !ev.results) return;
+      const start = Math.max(0, typeof ev.resultIndex === 'number' ? ev.resultIndex : 0);
+      const n = ev.results.length;
+      for (let i = start; i < n; i++) {
+        const res = ev.results[i];
+        const alt = res && res[0];
+        const txt = String((alt && alt.transcript) || '').trim();
+        if (res && res.isFinal) {
+          // 같은 인덱스의 확정 결과는 한 번만 반영 → 중복 단어('I want I want') 방지
+          if (!Object.prototype.hasOwnProperty.call(recogInstFinals, i)) recogInstFinals[i] = txt;
+          delete recogInstInterim[i];
+        } else {
+          recogInstInterim[i] = txt;
+        }
+      }
+      updateLiveTranscriptUI();
+      // 발화가 들어왔으니 무음 대기 타이머 해제, 침묵 자동 종료 타이머 재가동
+      clearTimeout(noSpeechTimer); noSpeechTimer = null;
+      armSilenceTimer();
     };
-    recog.onerror = (ev) => {
+    r.onerror = (ev) => {
+      if (myId !== recogInstanceId) return;
       const err = (ev && ev.error) || '';
-      if (err === 'aborted') return;
+      if (err === 'no-speech') {
+        // 조용했음: onend가 이어서 오면 그쪽 판단에 맡긴다 (발화 있으면 종료, 없으면 재시작/8초 타이머)
+        return;
+      }
+      if (err === 'aborted') {
+        // 우리가 멈춘 게 아닌 중단 → 재시작하지 않고 지금까지 들린 대로 마무리
+        if (state.listening && !recogStopping && !recogFinished) finishRecognitionNow();
+        return;
+      }
       let msg = '음성을 인식하지 못했어요. 다시 시도해 주세요.';
       if (err === 'not-allowed' || err === 'service-not-allowed') msg = '마이크 권한이 필요해요. 브라우저 주소창의 마이크 권한을 허용해 주세요.';
-      else if (err === 'no-speech') msg = '잘 안 들렸어요. 마이크 가까이에서 다시 말해 보세요.';
       else if (err === 'network') msg = '음성 인식 서버에 연결하지 못했어요. 잠시 후 다시 시도하거나 텍스트로 체크해 주세요.';
       else if (err === 'audio-capture') msg = '마이크를 찾지 못했어요. 마이크 연결을 확인해 주세요.';
-      recogFinished = true;
-      state.listening = false; a.s.listening = false;
-      state.micNotice = msg; state.liveTranscript = '';
-      clearInterval(cdInterval); cdInterval = null;
-      render();
+      failRecognition(msg);
     };
-    recog.onend = () => {
-      if (recogFinished) { recogFinished = false; recog = null; return; }
-      const wasListening = state.listening;
-      state.listening = false; a.s.listening = false;
-      clearInterval(cdInterval); cdInterval = null;
-      recog = null;
-      if (wasListening) finishRecognition();
+    r.onend = () => {
+      if (myId !== recogInstanceId) return;
+      handleRecognitionEnd();
     };
-    state.listening = true; a.s.listening = true;
-    render();
-    try { recog.start(); } catch (e) {
-      state.listening = false; a.s.listening = false;
-      state.micNotice = '음성 인식을 시작하지 못했어요. 다시 시도해 주세요.';
-      render();
-      return;
-    }
-    startCountdown();
+    r.start();
+    return true;
   } catch (e) {
-    state.listening = false; a.s.listening = false;
-    state.micNotice = '음성 인식을 시작하지 못했어요. 텍스트로 체크를 써 주세요.';
-    render();
+    if (isRestart) {
+      if (recogCombinedText()) finishRecognitionNow();
+      else failRecognition('음성 인식을 시작하지 못했어요. 다시 시도해 주세요.');
+    } else {
+      failRecognition('음성 인식을 시작하지 못했어요. 다시 시도해 주세요.');
+    }
+    return false;
   }
 }
 
-function finishRecognition() {
-  const text = (state.liveTranscript || '').trim();
+function handleRecognitionEnd() {
+  recog = null;
+  if (recogFinished || recogStopping || !state.listening) return;
+  // 사용자가 탭했거나 침묵 타이머가 끝난 게 아닌데 브라우저가 먼저 인식을 끝냈다
+  // → 이번 인스턴스까지 들린 텍스트를 누적에 합치고, 상한 안이면 조용히 이어서 듣는다
+  foldRecogInstance();
+  updateLiveTranscriptUI();
+  if (recogRestarts < RECOG_MAX_RESTARTS) {
+    recogRestarts++;
+    clearTimeout(recogRestartTimer);
+    recogRestartTimer = setTimeout(() => {
+      recogRestartTimer = null;
+      if (!state.listening || recogStopping || recogFinished) return;
+      beginRecognitionInstance(true);
+    }, RECOG_RESTART_DELAY_MS);
+    return;
+  }
+  // 재시작 상한 초과 → 지금까지 들린 문장으로 종료·채점
+  finishRecognitionNow();
+}
+
+function failRecognition(msg) {
+  recogFinished = true;
+  recogStopping = true;
+  recogInstanceId++;
+  clearInterval(cdInterval); cdInterval = null;
+  clearRecogTimers();
+  resetRecogBuffer();
+  recogRestarts = 0;
+  const a = activeSess();
+  state.listening = false;
+  if (a && a.s) a.s.listening = false;
+  if (recog) {
+    try { recog.onresult = null; recog.onerror = null; recog.onend = null; recog.abort(); } catch (e) {}
+    recog = null;
+  }
+  state.micNotice = msg; state.liveTranscript = '';
+  render();
+}
+
+function finishRecognitionNow() {
+  if (!state.listening) return;
+  const text = recogCombinedText().trim();
+  recogStopping = true;
+  recogInstanceId++;
+  clearInterval(cdInterval); cdInterval = null;
+  clearRecogTimers();
+  resetRecogBuffer();
+  recogRestarts = 0;
+  const a = activeSess();
+  state.listening = false;
+  if (a && a.s) a.s.listening = false;
+  if (recog) {
+    try { recog.onresult = null; recog.onerror = null; recog.onend = null; recog.abort(); } catch (e) {}
+    recog = null;
+  }
+  finishRecognition(text);
+}
+
+function finishRecognition(textArg) {
+  const text = String(textArg !== undefined ? textArg : (state.liveTranscript || '')).trim();
   state.liveTranscript = '';
   if (!text) {
     state.micNotice = '아무 말도 들리지 않았어요. 다시 말하거나 텍스트로 체크해 보세요.';
@@ -1631,9 +1804,9 @@ function startCountdown() {
     if (left <= 0) {
       clearInterval(cdInterval); cdInterval = null;
       updateCdUI(0, cdTotalSec);
-      if (state.listening && recog) {
+      if (state.listening && (recog || recogRestartTimer)) {
         toast('⏱ 시간 종료!');
-        try { recog.stop(); } catch (e) {}
+        finishRecognitionNow();
       }
       return;
     }
@@ -2307,8 +2480,8 @@ function renderMicZone(kind) {
   if (store.settings.timer && listening) {
     h += `<div class="countdown" id="countdown"><div class="cd-track"><i class="cd-fill" id="cdFill"></i></div><span class="cd-text" id="cdText">…</span></div>`;
   }
-  h += `<button class="mic-btn ${listening ? 'listening' : ''}" data-action="${micAct}" aria-label="${listening ? '인식 중지' : '말하기 시작'}"><span>${listening ? '⏹' : '🎤'}</span></button>`;
-  h += `<div class="mic-label ${listening ? 'listening' : ''}">${listening ? '듣는 중… 탭하면 끝나요' : (koQueued ? '한국어 안내가 끝나면 마이크가 자동으로 켜져요' : '탭하고 말하기')}</div>`;
+  h += `<button class="mic-btn ${listening ? 'listening' : ''}" data-action="${micAct}" aria-label="${listening ? '듣기 끝내고 채점' : '말하기 시작'}"><span>${listening ? '⏹' : '🎤'}</span></button>`;
+  h += `<div class="mic-label ${listening ? 'listening' : ''}">${listening ? '듣는 중… 다 말하면 탭해서 채점' : (koQueued ? '한국어 안내가 끝나면 마이크가 자동으로 켜져요' : '탭하고 말하기')}</div>`;
   if (listening || state.liveTranscript) h += `<div class="live-transcript" id="liveTranscript" lang="en">${esc(state.liveTranscript)}</div>`;
   if (state.micNotice) h += `<div class="mic-note">${esc(state.micNotice)}</div>`;
   h += `<div class="fallback-row">`;
@@ -2478,10 +2651,10 @@ function renderRpDynamic() {
     const compDone = comp.filter(s => store.scenario[s.id] && store.scenario[s.id].done).length;
     const totalTurns = days.reduce((n, s) => n + s.turns.length, 0);
     return `
-    <div class="section-title"><h2>🏆 종합 실전 <span style="font-weight:600;font-size:12px;color:var(--muted)">임상 시나리오</span></h2><span class="sub">${comp.length}개 · ${compDone}/${comp.length} 완료</span></div>
-    <div class="scn-list">${comp.map(s => rpCardHtml(s, '')).join('')}</div>
-    <div class="section-title" style="margin-top:16px"><h2>📅 미숨영 Day별 롤플레이</h2><span class="sub">Day 001~132 · ${days.length}일 · 원문 ${totalTurns}문장</span></div>
-    <div class="scn-list">${days.map(s => rpCardHtml(s, '')).join('')}</div>`;
+    <div class="section-title"><h2>📅 미숨영 Day별 롤플레이</h2><span class="sub">Day 001~132 · ${days.length}일 · 원문 ${totalTurns}문장</span></div>
+    <div class="scn-list">${days.map(s => rpCardHtml(s, '')).join('')}</div>
+    <div class="section-title" style="margin-top:16px"><h2>🏆 종합 실전 <span style="font-weight:600;font-size:12px;color:var(--muted)">임상 시나리오</span></h2><span class="sub">${comp.length}개 · ${compDone}/${comp.length} 완료</span></div>
+    <div class="scn-list">${comp.map(s => rpCardHtml(s, '')).join('')}</div>`;
   }
   if (filter === 'comprehensive' && !q) {
     return `<div class="section-title"><h2>🏆 종합 실전</h2><span class="sub">${list.length}개</span></div>
@@ -2491,10 +2664,13 @@ function renderRpDynamic() {
   const days = list.filter(s => s.kind === 'day');
   const label = q ? `“<b>${esc(q)}</b>”` : `#${esc(rpTopicLabel(filter))}`;
   let h = `<div class="search-head"><div class="sh-line">${label} 결과 <b>${list.length}</b>개${(q && filter) ? ` · #${esc(rpTopicLabel(filter))}` : ''}</div></div>`;
-  if (comp.length) h += `<div class="scn-list">${comp.map(s => rpCardHtml(s, q)).join('')}</div>`;
   if (days.length) {
-    if (comp.length) h += `<div class="section-title" style="margin-top:14px"><h2>📅 미숨영 Day별</h2><span class="sub">${days.length}일</span></div>`;
+    if (comp.length) h += `<div class="section-title"><h2>📅 미숨영 Day별</h2><span class="sub">${days.length}일</span></div>`;
     h += `<div class="scn-list">${days.map(s => rpCardHtml(s, q)).join('')}</div>`;
+  }
+  if (comp.length) {
+    if (days.length) h += `<div class="section-title" style="margin-top:14px"><h2>🏆 종합 실전</h2><span class="sub">${comp.length}개</span></div>`;
+    h += `<div class="scn-list">${comp.map(s => rpCardHtml(s, q)).join('')}</div>`;
   }
   return h;
 }
