@@ -1068,7 +1068,7 @@ function applyTheme() {
   const t = effectiveTheme();
   document.documentElement.dataset.theme = t;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', t === 'dark' ? '#0f1419' : '#0f766e');
+  if (meta) meta.setAttribute('content', t === 'dark' ? '#0f1419' : '#0d9488');
 }
 
 /* ---------- profile name substitution ---------- */

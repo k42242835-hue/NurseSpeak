@@ -11,12 +11,21 @@ GitHub Pages에서 그대로 동작하며, 진도·오답·즐겨찾기는 각 �
 ## 파일 구성
 
 ```
-index.html          앱 껍데기 (헤더/탭바는 app.js가 렌더)
+index.html          앱 껍데기 (헤더/탭바는 app.js가 렌더) + manifest·PWA meta·SW 등록
 styles.css          모바일 우선 스타일 (44px+ 터치 영역, 최대 760px 컬럼)
 app.js              엔진(정규화·채점·빈칸) + 저장소 + UI (vanilla JS, 의존성 없음)
 data/sentences.json 198 Day · 1,056문장 + Day 꿀팁
 data/scenarios.json 임상 롤플레이 10개 시나리오 (48턴)
+manifest.webmanifest PWA 매니페스트 (이름·테마색·standalone·아이콘)
+sw.js               서비스 워커 — 앱 셸/데이터는 network-first, 정적 자산은 SWR
+icon-192.png / icon-512.png / apple-touch-icon.png  앱 아이콘 (scripts/make_icons.py로 생성)
 ```
+
+### PWA (홈 화면에 독립 앱처럼 설치)
+
+안드로이드 크롬·삼성 인터넷에서 주소창 메뉴의 **"앱 설치" / "홈 화면에 추가"**로 설치하면 주소창 없이 standalone 앱처럼 열립니다.
+- `sw.js`의 캐시 이름은 `nursespeak-v1`이며, `index.html`·`app.js`·`styles.css`·`data/*.json`은 **network-first**(온라인이면 항상 최신본, 실패 시에만 캐시)입니다.
+- 아이콘을 바꾸려면 `python3 scripts/make_icons.py`를 실행하세요.
 
 ### 데이터 갱신 방법
 

@@ -1,0 +1,142 @@
+/* 널스픽(NurSpeak) 서비스 워커
+ * - 앱 설치 조건 충족 + 오프라인 fallback + 빠른 재실행
+ * - 앱 셸/데이터(index.html, app.js, styles.css, data/*.json)는 network-first:
+ *   온라인이면 항상 최신본을 받고, 네트워크 실패 시에만 캐시를 사용한다.
+ *   (자주 업데이트되는 웹앱이 캐시 때문에 구버전에 갇히지 않도록)
+ * - 아이콘·manifest 같은 정적 자산은 stale-while-revalidate로 즉시 응답한다.
+ */
+const CACHE_NAME = 'nursespeak-v1';
+
+// scope 기준 상대 경로. 배포 위치가 바뀌어도 동작하도록 상대 경로로 관리한다.
+const CORE_FILES = [
+  './',
+  'index.html',
+  'styles.css',
+  'app.js',
+  'manifest.webmanifest',
+  'icon-192.png',
+  'icon-512.png',
+  'apple-touch-icon.png',
+  'data/sentences.json',
+  'data/scenarios.json'
+];
+
+// 항상 네트워크를 먼저 시도하는 파일 (쿼리스트링은 무시하고 경로로 판단)
+const NETWORK_FIRST = new Set([
+  '',
+  'index.html',
+  'app.js',
+  'styles.css',
+  'data/sentences.json',
+  'data/scenarios.json'
+]);
+
+function scopeUrl(rel) {
+  return new URL(rel, self.registration.scope).href;
+}
+
+function relativePath(pathname) {
+  const scopePath = new URL(self.registration.scope).pathname;
+  if (pathname === scopePath) return '';
+  if (pathname.startsWith(scopePath)) return pathname.slice(scopePath.length);
+  return null;
+}
+
+function cacheKey(rel) {
+  // 쿼리스트링(?v=7, ?v=123&t=...)을 뺀 정규 키로 저장해 오프라인 fallback에서 찾기 쉽게 한다.
+  return new Request(scopeUrl(rel));
+}
+
+self.addEventListener('install', (event) => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await Promise.allSettled(CORE_FILES.map(async (rel) => {
+      try {
+        const res = await fetch(cacheKey(rel), { cache: 'reload' });
+        if (res && res.ok) await cache.put(cacheKey(rel), res);
+      } catch (e) {
+        // 일부 파일이 실패해도 설치는 계속 진행
+      }
+    }));
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(
+      keys
+        .filter((k) => k !== CACHE_NAME && k.startsWith('nursespeak-'))
+        .map((k) => caches.delete(k))
+    );
+    await self.clients.claim();
+  })());
+});
+
+async function networkFirst(request, rel) {
+  const cache = await caches.open(CACHE_NAME);
+  const key = cacheKey(rel);
+  try {
+    const fresh = await fetch(request, { cache: 'no-cache' });
+    if (fresh && fresh.ok) {
+      cache.put(key, fresh.clone()).catch(() => {});
+    }
+    return fresh;
+  } catch (e) {
+    const cached = await cache.match(key);
+    if (cached) return cached;
+    // 페이지 이동 중 오프라인이면 index.html 캐시로 fallback
+    if (request.mode === 'navigate') {
+      const shell = await cache.match(cacheKey('index.html')) || await cache.match(cacheKey('./'));
+      if (shell) return shell;
+    }
+    return new Response('오프라인 상태예요. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.', {
+      status: 503,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+    });
+  }
+}
+
+function staleWhileRevalidate(event, request, rel) {
+  const key = cacheKey(rel);
+  const networkPromise = (async () => {
+    const cache = await caches.open(CACHE_NAME);
+    try {
+      const fresh = await fetch(request);
+      if (fresh && fresh.ok) await cache.put(key, fresh.clone());
+      return fresh;
+    } catch (e) {
+      return null;
+    }
+  })();
+
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(key);
+    if (cached) {
+      event.waitUntil(networkPromise.catch(() => {}));
+      return cached;
+    }
+    const fresh = await networkPromise;
+    if (fresh) return fresh;
+    return new Response('', { status: 504, statusText: 'Offline' });
+  })());
+}
+
+self.addEventListener('fetch', (event) => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return; // 외부 API(사전 등)는 그대로 통과
+
+  const rel = relativePath(url.pathname);
+  if (rel === null) return; // scope 밖 경로는 브라우저 기본 처리
+
+  if (request.mode === 'navigate' || NETWORK_FIRST.has(rel)) {
+    event.respondWith(networkFirst(request, rel === '' ? './' : rel));
+  } else {
+    staleWhileRevalidate(event, request, rel);
+  }
+});
