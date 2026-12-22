@@ -722,6 +722,15 @@ function matchKeywordGroups(spokenText, keywords, passAt) {
 }
 
 /* ---------- TTS text cleanup ---------- */
+function cleanForKoreanSpeech(raw) {
+  // 한국어 TTS(ko-KR)가 빈칸 표시(_, __, ___ 등)를 "밑줄밑줄…"로 읽지 않도록 "빈칸"으로 읽는다.
+  // 바로 뒤에 붙은 조사는 받침 있는 "빈칸"에 맞춰 바꾼다. (예: "____를" → "빈칸을", "____와" → "빈칸과")
+  let s = String(raw == null ? '' : raw);
+  const JOSA = { '를': '을', '는': '은', '가': '이', '와': '과', '로': '으로' };
+  s = s.replace(/_{2,}(를|는|가|와|로)?/g, (m, j) => '빈칸' + (j ? JOSA[j] : ''));
+  s = s.replace(/\s+/g, ' ').trim();
+  return s;
+}
 function cleanForSpeech(raw) {
   // 화면에 보이는 문장 전체를 끝까지 읽는다.
   // (예전에는 getAlternatives(s)[0]만 남겨 "/"·"=" 뒤 대안이 통째로 잘렸다.)
@@ -735,7 +744,9 @@ function cleanForSpeech(raw) {
     if (/[가-힣]/.test(t) && !/[A-Za-z]/.test(t)) return ' ';
     return ' ' + t.replace(/[=~]/g, ' ') + ' ';
   });
-  s = s.replace(/_+/g, ' something ');
+  // 빈칸 표시(___ 등)는 글자로 읽히지 않도록 "blank"로 읽는다 (한국어 TTS의 "빈칸"과 짝)
+  s = s.replace(/_{2,}/g, ' blank ');
+  s = s.replace(/\bblank\s+'s\b/g, "blank's");
   s = s.replace(/\[병동\]/g, ' the unit ');
   s = s.replace(/\[([^\]]*)\]/g, ' the medication ');
   // 영어 음성(en-US)이 읽을 수 없는 한국어 뜻·주석은 걷어낸다
@@ -1238,7 +1249,8 @@ function speak(text, rateOverride, lang) {
   try {
     window.speechSynthesis.cancel();
     const useLang = lang || 'en-US';
-    const u = new SpeechSynthesisUtterance(String(text));
+    const spoken = useLang === 'ko-KR' ? cleanForKoreanSpeech(text) : String(text);
+    const u = new SpeechSynthesisUtterance(spoken);
     u.lang = useLang;
     u.rate = rateOverride || (useLang === 'ko-KR' ? 1.0 : (store.settings.rate || 0.95));
     const v = pickVoiceFor(useLang);
@@ -1262,7 +1274,8 @@ function speakKoreanGuideAndQueueMic(text) {
   clearTimeout(pendingAutoMicTimer);
   pendingAutoMicTimer = null;
   try { window.speechSynthesis.cancel(); } catch (e) {}
-  const u = new SpeechSynthesisUtterance(String(text));
+  const spoken = cleanForKoreanSpeech(text);
+  const u = new SpeechSynthesisUtterance(spoken);
   u.lang = 'ko-KR';
   u.rate = 1.0;
   const v = pickVoiceFor('ko-KR');
@@ -1280,7 +1293,7 @@ function speakKoreanGuideAndQueueMic(text) {
   };
   u.onend = startMicIfStill;
   u.onerror = () => { /* onend가 안 오는 경우 아래 안전 타이머가 처리 */ };
-  const estMs = Math.max(2200, Math.round(String(text).length * 240));
+  const estMs = Math.max(2200, Math.round(spoken.length * 240));
   pendingAutoMicTimer = setTimeout(startMicIfStill, estMs + 1800);
   try { window.speechSynthesis.speak(u); } catch (e) {}
 }
@@ -1305,7 +1318,7 @@ function maybeAutoSpeak() {
       if (state.autoKey !== key) {
         state.autoKey = key;
         const scn = scnMap.get(r.id);
-        if (scn && scn.turns[r.turnIdx]) speak(applyName(scn.turns[r.turnIdx].npc.en));
+        if (scn && scn.turns[r.turnIdx]) speak(cleanForSpeech(applyName(scn.turns[r.turnIdx].npc.en)));
       }
     }
   }
@@ -3292,7 +3305,7 @@ function onClick(e) {
     case 'rp-speak-npc': {
       if (!r) break;
       const scn = scnMap.get(r.id);
-      speak(applyName(scn.turns[r.turnIdx].npc.en));
+      speak(cleanForSpeech(applyName(scn.turns[r.turnIdx].npc.en)));
       break;
     }
     case 'rp-toggle-kr': {
@@ -3310,7 +3323,7 @@ function onClick(e) {
     case 'rp-speak-model': {
       if (!r) break;
       const scn = scnMap.get(r.id);
-      speak(applyName(scn.turns[r.turnIdx].model));
+      speak(cleanForSpeech(applyName(scn.turns[r.turnIdx].model)));
       break;
     }
     case 'rp-toggle-mic': toggleMic(); break;
@@ -3533,7 +3546,7 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     normalizeTokens, withinOneEdit, tokMatch, getAlternatives, getGradedAlternatives, parseDisplay, alignTokens,
     gradeDrill, buildGradeDisplay, mapVariantTokensToFull, makeBlanks, splitSentenceGroups, firstLetterHint,
-    matchKeywordGroups, cleanForSpeech, isContentChunk, isContentToken,
+    matchKeywordGroups, cleanForSpeech, cleanForKoreanSpeech, isContentChunk, isContentToken,
     wordCountForItem, actualWordCount, stageTemplateForWords, stagePlanOf, stageInfo, repTargetForWords, repTargetOf
   };
 }
