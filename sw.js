@@ -4,8 +4,12 @@
  *   온라인이면 항상 최신본을 받고, 네트워크 실패 시에만 캐시를 사용한다.
  *   (자주 업데이트되는 웹앱이 캐시 때문에 구버전에 갇히지 않도록)
  * - 아이콘·manifest 같은 정적 자산은 stale-while-revalidate로 즉시 응답한다.
+ * - 신경망 음성 MP3(audio/en|ko/{no}.mp3)는 install에서 미리 받지 않고,
+ *   실제 재생 요청이 온 파일만 별도 캐시에 담아(cache-first) 한 번 들은 문장은
+ *   오프라인·재재생 시 즉시 나오게 한다.
  */
-const CACHE_NAME = 'nursespeak-v6';
+const CACHE_NAME = 'nursespeak-v7';
+const AUDIO_CACHE = 'nursespeak-audio-v1';
 
 // scope 기준 상대 경로. 배포 위치가 바뀌어도 동작하도록 상대 경로로 관리한다.
 const CORE_FILES = [
@@ -69,7 +73,7 @@ self.addEventListener('activate', (event) => {
     const keys = await caches.keys();
     await Promise.all(
       keys
-        .filter((k) => k !== CACHE_NAME && k.startsWith('nursespeak-'))
+        .filter((k) => k !== CACHE_NAME && k !== AUDIO_CACHE && k.startsWith('nursespeak-'))
         .map((k) => caches.delete(k))
     );
     await self.clients.claim();
@@ -126,6 +130,22 @@ function staleWhileRevalidate(event, request, rel) {
   })());
 }
 
+/* 신경망 음성 MP3: cache-first — 한 번 받은 파일은 캐시에서 즉시, 없으면 네트워크에서 받아 저장 */
+async function audioCacheFirst(event, request) {
+  const cache = await caches.open(AUDIO_CACHE);
+  const cached = await cache.match(request);
+  if (cached) return cached;
+  try {
+    const fresh = await fetch(request);
+    if (fresh && fresh.ok) {
+      event.waitUntil(cache.put(request, fresh.clone()).catch(() => {}));
+    }
+    return fresh;
+  } catch (e) {
+    return new Response('', { status: 504, statusText: 'Offline' });
+  }
+}
+
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;
@@ -135,6 +155,12 @@ self.addEventListener('fetch', (event) => {
 
   const rel = relativePath(url.pathname);
   if (rel === null) return; // scope 밖 경로는 브라우저 기본 처리
+
+  // 오디오 MP3는 install precache 없이 실제 재생 요청만 런타임 캐시
+  if (rel.startsWith('audio/')) {
+    event.respondWith(audioCacheFirst(event, request));
+    return;
+  }
 
   if (request.mode === 'navigate' || NETWORK_FIRST.has(rel)) {
     event.respondWith(networkFirst(request, rel === '' ? './' : rel));

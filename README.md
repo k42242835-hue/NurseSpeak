@@ -17,16 +17,29 @@ app.js              엔진(정규화·채점·빈칸) + 저장소 + UI (vanilla 
 data/sentences.json 198 Day · 1,056문장 + Day 꿀팁 (scripts/build_sentences.py로 data_v5.json에서 생성)
 data/scenarios.json 임상 종합 실전 롤플레이 10개 시나리오 (48턴)
 data/day_scenarios.json 미숨영 Day 001~132 롤플레이 132개 시나리오 (854턴 · 원문 문장 그대로)
+audio/en/{no}.mp3   신경망 음성 영어 1,056문장 (edge-tts en-US-AvaMultilingualNeural, rate -4%)
+audio/ko/{no}.mp3   신경망 음성 한국어 뜻 1,056문장 (edge-tts ko-KR-SunHiNeural)
+scripts/gen_audio.py 음성 MP3 생성기 (app.js와 같은 cleanForSpeech/cleanForKoreanSpeech 규칙 · 재개 가능)
 manifest.webmanifest PWA 매니페스트 (이름·테마색·standalone·아이콘)
-sw.js               서비스 워커 — 앱 셸/데이터는 network-first, 정적 자산은 SWR
+sw.js               서비스 워커 — 앱 셸/데이터는 network-first, 정적 자산은 SWR, audio/*는 런타임 cache-first
 icon-192.png / icon-512.png / apple-touch-icon.png  앱 아이콘 (scripts/make_icons.py로 생성)
 ```
 
 ### PWA (홈 화면에 독립 앱처럼 설치)
 
 안드로이드 크롬·삼성 인터넷에서 주소창 메뉴의 **"앱 설치" / "홈 화면에 추가"**로 설치하면 주소창 없이 standalone 앱처럼 열립니다.
-- `sw.js`의 캐시 이름은 `nursespeak-v6`이며, `index.html`·`app.js`·`styles.css`·`data/*.json`은 **network-first**(온라인이면 항상 최신본, 실패 시에만 캐시)입니다.
+- `sw.js`의 캐시 이름은 `nursespeak-v7`이며, `index.html`·`app.js`·`styles.css`·`data/*.json`은 **network-first**(온라인이면 항상 최신본, 실패 시에만 캐시)입니다.
+- 음성 MP3(`audio/en|ko/{no}.mp3`)는 install 때 미리 받지 않고, 실제 재생 요청이 온 파일만 `nursespeak-audio-v1` 캐시에 담습니다(cache-first) — 한 번 들은 문장은 오프라인·재재생 시 즉시 나옵니다.
 - 아이콘을 바꾸려면 `python3 scripts/make_icons.py`를 실행하세요.
+
+### 음성 (신경망 음성 MP3)
+
+기본 음성 엔진은 브라우저 기계음(`speechSynthesis`) 대신 Microsoft Neural TTS(`edge-tts`)로 만든 MP3입니다.
+- 영어: `en-US-AvaMultilingualNeural` (rate `-4%`) · 한국어: `ko-KR-SunHiNeural` · 24kHz 48kbps mono (총 2,112파일 약 52.5MB)
+- 텍스트는 `app.js`의 `cleanForSpeech`(밑줄 → blank, `/` 양쪽 다 읽기, `BP 89/57` → `89 over 57`) · `cleanForKoreanSpeech`(밑줄 → 빈칸 + 조사 교정)와 같은 규칙으로 변환해 생성합니다.
+- 브라우저 음성 폴백: ① 설정에서 '브라우저 음성'을 켰을 때 ② 프로필 이름이 바뀐 문장(Gaeun 등) ③ MP3 없음/로드 실패 ④ 단어 탭(IPA 단어 듣기).
+- 드릴은 `no` 기준 MP3를 재생하고, Day별 롤플레이 모범답안은 같은 `no`의 MP3를 재사용하며, 종합 시나리오(48턴)는 브라우저 음성으로 폴백합니다.
+- 문장 데이터를 고친 뒤에는 `python3 scripts/gen_audio.py`로 다시 생성하세요(이미 정상인 파일은 건너뛰어 중단 후 재개 가능, 병렬도 8).
 
 ### 데이터 갱신 방법
 

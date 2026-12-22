@@ -959,7 +959,7 @@ const DEFAULT_STORE = () => ({
   profile: 'Seongje', // Seongje | Gaeun | custom
   customName: '',
   theme: 'auto', // auto | light | dark
-  settings: { timer: false, rate: 0.95, autoSpeak: true, koGuide: true, voiceEn: '', voiceKo: '' },
+  settings: { timer: false, rate: 0.95, autoSpeak: true, koGuide: true, voiceEn: '', voiceKo: '', browserVoice: false },
   progress: {},  // no -> {best, attempts, lastMatch, wrong, fav, ts}
   scenario: {},  // id -> {done, reached, ts}
   lastSession: null, // {key, kind, title, nos, idx, stage, cleared, reps, results, meta, ts}
@@ -1263,6 +1263,125 @@ function speak(text, rateOverride, lang) {
   } catch (e) { toast('음성 재생에 실패했어요.'); }
 }
 
+/* ---------- 신경망 음성 MP3 재생기 (edge-tts → audio/en|ko/{no}.mp3) ----------
+   기본 음성 엔진. 브라우저 기계음(speechSynthesis)은 아래 경우에만 폴백한다.
+   ① 설정에서 '브라우저 음성'을 켠 경우 ② 프로필 이름이 바뀌어 문장 속 이름이 달라진 경우
+   ③ MP3가 없거나 로드·재생 실패 ④ 단어 탭(IPA 단일 단어) 발음 */
+let mp3Audio = null;
+let mp3Token = 0;
+const mp3State = { playing: false, lang: '', no: 0 };
+
+function mp3Available() {
+  return typeof Audio !== 'undefined' && !store.settings.browserVoice;
+}
+function mp3Url(lang, no) {
+  return `audio/${lang}/${no}.mp3`;
+}
+function getMp3Audio() {
+  if (!mp3Audio) {
+    mp3Audio = new Audio();
+    mp3Audio.preload = 'auto';
+  }
+  return mp3Audio;
+}
+function stopMp3Audio() {
+  mp3Token++;
+  mp3State.playing = false;
+  if (!mp3Audio) return;
+  try { mp3Audio.pause(); } catch (e) {}
+  try { mp3Audio.currentTime = 0; } catch (e) {}
+  mp3Audio.onended = null;
+  mp3Audio.onerror = null;
+}
+function cancelSpeechSynth() {
+  if (typeof window !== 'undefined' && window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+}
+/* 이름이 바뀌는 프로필(Gaeun·직접 입력)에서 이름이 든 문장은 MP3(Seongje/성제) 대신 브라우저 음성으로 */
+function mp3NameOk(rawEn, rawKr) {
+  if (store.profile === 'Seongje') return true;
+  return !/Seongje|성제/.test(String(rawEn || '') + ' ' + String(rawKr || ''));
+}
+/* MP3 한 곡 재생. 재생을 시작했으면 true (끝나면 opts.onended, 실패하면 opts.fallback) */
+function playMp3(lang, no, opts) {
+  opts = opts || {};
+  const token = ++mp3Token;
+  if (!no || !mp3Available()) return false;
+  let a;
+  try { a = getMp3Audio(); } catch (e) { return false; }
+  a.onended = null; a.onerror = null;
+  try { a.pause(); } catch (e) {}
+  let settled = false;
+  const fail = (reason) => {
+    if (settled || token !== mp3Token) return;
+    settled = true;
+    mp3State.playing = false;
+    a.onended = null; a.onerror = null;
+    if (opts.onerror) opts.onerror(reason);
+    if (opts.fallback) opts.fallback(reason);
+  };
+  a.onerror = () => fail('error');
+  a.onended = () => {
+    if (settled || token !== mp3Token) return;
+    settled = true;
+    mp3State.playing = false;
+    if (opts.onended) opts.onended();
+  };
+  try {
+    a.src = mp3Url(lang, no);
+    a.defaultPlaybackRate = opts.rate || 1;
+    a.playbackRate = opts.rate || 1;
+  } catch (e) { fail('src'); return true; }
+  let p;
+  try { p = a.play(); } catch (e) { fail('throw'); return true; }
+  if (p && typeof p.then === 'function') {
+    p.then(() => {
+      if (settled || token !== mp3Token) return;
+      mp3State.playing = true; mp3State.lang = lang; mp3State.no = no;
+      try { a.playbackRate = opts.rate || 1; } catch (e) {}
+    }).catch((err) => {
+      // 모바일 자동재생 정책 등으로 거부되면 조용히 폴백(브라우저 음성)
+      fail('play:' + ((err && err.name) || 'rejected'));
+    });
+  } else {
+    mp3State.playing = true; mp3State.lang = lang; mp3State.no = no;
+  }
+  return true;
+}
+/* 영어 문장 듣기 — 신경망 음성 MP3 우선, 안 되면 기존 브라우저 TTS */
+function speakEnglishItem(it) {
+  if (!it) return;
+  if (it.no && mp3NameOk(it.final, it.kr) && playMp3('en', it.no, {
+    rate: store.settings.rate || 1,
+    fallback: () => { speak(cleanForSpeech(applyName(it.final))); }
+  })) return;
+  speak(cleanForSpeech(applyName(it.final)));
+}
+let audioNoByText = null;
+function audioNoForText(rawText) {
+  if (!audioNoByText) {
+    audioNoByText = new Map();
+    if (DATA && DATA.items) {
+      DATA.items.forEach(it => {
+        const k = cleanForSpeech(it.final || '');
+        if (k && !audioNoByText.has(k)) audioNoByText.set(k, it.no);
+      });
+    }
+  }
+  const k = cleanForSpeech(applyName(rawText));
+  return audioNoByText.get(k) || 0;
+}
+/* 영어 텍스트(롤플레이 NPC·모범답안 등) 듣기 — sentences.json과 같은 문장이면 MP3 재사용 */
+function speakEnglishText(rawText, explicitNo) {
+  const text = String(rawText || '');
+  const nameOk = mp3NameOk(text, text);
+  const no = explicitNo || (nameOk ? audioNoForText(text) : 0);
+  if (no && nameOk && playMp3('en', no, {
+    rate: store.settings.rate || 1,
+    fallback: () => { speak(cleanForSpeech(applyName(text))); }
+  })) return;
+  speak(cleanForSpeech(applyName(text)));
+}
+
 /* ---------- 2·3단계 한국어 뜻 음성 안내 → 끝나면 자동으로 마이크 대기 ----------
    (1단계는 영어 문장 en-US 자동 재생 → 따라 말하기) */
 let koGuideToken = 0;
@@ -1271,19 +1390,18 @@ function cancelKoGuide() {
   koGuideToken++;
   clearTimeout(pendingAutoMicTimer);
   pendingAutoMicTimer = null;
+  stopMp3Audio();
 }
-function speakKoreanGuideAndQueueMic(text) {
-  if (typeof window === 'undefined' || !window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') return;
+function speakKoreanGuideAndQueueMic(text, no, item) {
+  if (typeof window === 'undefined') return;
+  const hasMp3 = !!(no && mp3Available() && mp3NameOk(item ? item.final : '', item ? item.kr : ''));
+  if (!hasMp3 && (!window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined')) return;
   const token = ++koGuideToken;
   clearTimeout(pendingAutoMicTimer);
   pendingAutoMicTimer = null;
-  try { window.speechSynthesis.cancel(); } catch (e) {}
+  cancelSpeechSynth();
+  stopMp3Audio();
   const spoken = cleanForKoreanSpeech(text);
-  const u = new SpeechSynthesisUtterance(spoken);
-  u.lang = 'ko-KR';
-  u.rate = 1.0;
-  const v = pickVoiceFor('ko-KR');
-  if (v) u.voice = v;
   const startMicIfStill = () => {
     if (token !== koGuideToken) return;
     clearTimeout(pendingAutoMicTimer);
@@ -1295,15 +1413,35 @@ function speakKoreanGuideAndQueueMic(text) {
     if (!micSupported()) return;
     startRecognition();
   };
-  u.onend = startMicIfStill;
-  u.onerror = () => { /* onend가 안 오는 경우 아래 안전 타이머가 처리 */ };
   const estMs = Math.max(2200, Math.round(spoken.length * 240));
-  pendingAutoMicTimer = setTimeout(startMicIfStill, estMs + 1800);
-  try { window.speechSynthesis.speak(u); } catch (e) {}
+  pendingAutoMicTimer = setTimeout(startMicIfStill, estMs + 2500);
+  const browserFallback = () => {
+    if (token !== koGuideToken) return;
+    if (typeof window === 'undefined' || !window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') return;
+    const u = new SpeechSynthesisUtterance(spoken);
+    u.lang = 'ko-KR';
+    u.rate = 1.0;
+    const v = pickVoiceFor('ko-KR');
+    if (v) u.voice = v;
+    u.onend = startMicIfStill;
+    u.onerror = () => { /* onend가 안 오는 경우 위 안전 타이머가 처리 */ };
+    try { window.speechSynthesis.speak(u); } catch (e) {}
+  };
+  if (hasMp3 && playMp3('ko', no, {
+    rate: store.settings.rate || 1,
+    onended: () => {
+      if (token !== koGuideToken) return;
+      clearTimeout(pendingAutoMicTimer);
+      pendingAutoMicTimer = null;
+      startMicIfStill();
+    },
+    fallback: browserFallback
+  })) return;
+  browserFallback();
 }
 
 function maybeAutoSpeak() {
-  if (typeof window === 'undefined' || !window.speechSynthesis) return;
+  if (typeof window === 'undefined') return;
   // 1단계: 영어 문장(en-US)을 먼저 읽어 주고 사용자가 따라 말하기
   if (store.settings.autoSpeak && state.tab === 'drill' && state.drill && !state.drill.done) {
     const d = state.drill;
@@ -1312,7 +1450,7 @@ function maybeAutoSpeak() {
       if (state.autoKey !== key) {
         state.autoKey = key;
         const it = drillItem();
-        if (it) speak(cleanForSpeech(applyName(it.final)));
+        if (it) speakEnglishItem(it);
       }
     }
   } else if (store.settings.autoSpeak && state.tab === 'roleplay' && state.roleplay && !state.roleplay.done) {
@@ -1322,7 +1460,7 @@ function maybeAutoSpeak() {
       if (state.autoKey !== key) {
         state.autoKey = key;
         const scn = scnMap.get(r.id);
-        if (scn && scn.turns[r.turnIdx]) speak(cleanForSpeech(applyName(scn.turns[r.turnIdx].npc.en)));
+        if (scn && scn.turns[r.turnIdx]) speakEnglishText(scn.turns[r.turnIdx].npc.en);
       }
     }
   }
@@ -1339,7 +1477,7 @@ function maybeStage3Guide() {
   const key = `k:${d.nos[d.idx]}:${d.idx}:${d.stage}:${d.nonce}`;
   if (state.autoKoKey === key) return;
   state.autoKoKey = key;
-  speakKoreanGuideAndQueueMic(applyName(it.kr || ''));
+  speakKoreanGuideAndQueueMic(applyName(it.kr || ''), it.no, it);
 }
 
 /* =========================================================================
@@ -1723,11 +1861,9 @@ function stopListeningAndTimer() {
 }
 function stopAllAudio() {
   stopListeningAndTimer();
-  cancelKoGuide();
+  cancelKoGuide();   // 한국어 안내 토큰 + MP3 오디오 중지
   state.micNotice = '';
-  if (typeof window !== 'undefined' && window.speechSynthesis) {
-    try { window.speechSynthesis.cancel(); } catch (e) {}
-  }
+  cancelSpeechSynth();
 }
 
 function toggleMic() {
@@ -1743,7 +1879,8 @@ function stopRecognition() {
 function startRecognition() {
   const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
   if (!SR) { toast('이 브라우저는 음성 인식을 지원하지 않아요. ⌨️ 텍스트로 체크를 써 주세요.'); return; }
-  if (typeof window !== 'undefined' && window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+  cancelSpeechSynth();
+  stopMp3Audio();
   stopListeningAndTimer();
   clearTimeout(pendingAutoMicTimer); pendingAutoMicTimer = null;
   state.micNotice = ''; state.liveTranscript = '';
@@ -2133,6 +2270,8 @@ function rpNextTurn() {
   if (!g || !g.pass) return;
   r.log.push({ text: g.mode === 'self' ? '' : (g.spokenText || ''), pass: true });
   stopListeningAndTimer();
+  stopMp3Audio();
+  cancelSpeechSynth();
   state.micNotice = ''; state.liveTranscript = '';
   state.sheet = null;
   if (r.turnIdx >= scn.turns.length - 1) {
@@ -3028,8 +3167,15 @@ function renderSettings() {
     </div>
 
     <div class="card set-card">
-      <h3>🗣 목소리 선택</h3>
-      <p class="set-desc">기기에서 가장 자연스러운 고품질 음성을 자동으로 골라요. 마음에 들지 않으면 직접 바꿀 수 있어요.</p>
+      <h3>🗣 음성 엔진 · 목소리</h3>
+      <p class="set-desc">기본은 실제 사람 목소리에 가까운 <b>✨ 고음질 신경망 음성(MP3)</b>으로 영어·한국어를 들려줘요. 브라우저 기계음이 어색하거나 기기 목소리를 직접 고르고 싶을 때만 브라우저 음성으로 바꿔 보세요.</p>
+      <div class="set-row">
+        <div>
+          <div class="sr-label">🎧 음성 엔진</div>
+          <div class="sr-sub">${store.settings.browserVoice ? '지금: 기기 브라우저 음성 — 아래에서 기기 목소리를 골라요. (단어 듣기는 항상 브라우저 음성)' : '지금: ✨ 고음질 신경망 음성 (MP3) — 영어 Ava · 한국어 SunHi. (단어 듣기·이름이 바뀐 문장은 브라우저 음성)'}</div>
+        </div>
+        <button class="switch ${store.settings.browserVoice ? 'on' : ''}" data-action="toggle-browser-voice" aria-label="브라우저 음성 사용"></button>
+      </div>
       <div class="voice-row">
         <label class="voice-label" for="voiceEnSel">🇺🇸 영어</label>
         <select id="voiceEnSel" class="voice-select" data-setting="voiceEn" aria-label="영어 목소리">
@@ -3044,7 +3190,7 @@ function renderSettings() {
           ${koVoices.map(v => voiceOpt(v, selKo)).join('')}
         </select>
       </div>
-      <div class="voice-auto-note">자동 선택 중: 영어 <b>${esc(curEn ? curEn.name : '기기 기본')}</b> · 한국어 <b>${esc(curKo ? curKo.name : '기기 기본')}</b>${(!enVoices.length && !koVoices.length) ? '<br>기기 보이스 목록을 아직 불러오지 못했어요. 잠시 후 다시 열어 보세요.' : ''}</div>
+      <div class="voice-auto-note">${store.settings.browserVoice ? '브라우저 음성 사용 중: 아래 목소리가 영어 문장·한국어 안내에 쓰여요.' : '고음질 신경망 음성(MP3) 사용 중: 아래 목소리는 단어 듣기와 이름이 바뀐 문장(Gaeun 등)에만 쓰여요.'}<br>자동 선택 중: 영어 <b>${esc(curEn ? curEn.name : '기기 기본')}</b> · 한국어 <b>${esc(curKo ? curKo.name : '기기 기본')}</b>${(!enVoices.length && !koVoices.length) ? '<br>기기 보이스 목록을 아직 불러오지 못했어요. 잠시 후 다시 열어 보세요.' : ''}</div>
     </div>
 
     <div class="card set-card">
@@ -3301,7 +3447,7 @@ function onClick(e) {
       const it = drillItem();
       if (!it) break;
       cancelKoGuide();
-      speak(cleanForSpeech(applyName(it.final)));
+      speakEnglishItem(it);
       break;
     }
     case 'speak-english-hint': {
@@ -3309,7 +3455,7 @@ function onClick(e) {
       const it = drillItem();
       if (!it) break;
       cancelKoGuide();
-      speak(cleanForSpeech(applyName(it.final)));
+      speakEnglishItem(it);
       break;
     }
     case 'speak-ko': {
@@ -3318,7 +3464,7 @@ function onClick(e) {
       if (!it || !d) break;
       cancelKoGuide();
       state.autoKoKey = `k:${d.nos[d.idx]}:${d.idx}:${d.stage}:${d.nonce}`;
-      speakKoreanGuideAndQueueMic(applyName(it.kr || ''));
+      speakKoreanGuideAndQueueMic(applyName(it.kr || ''), it.no, it);
       break;
     }
     case 'set-rate': {
@@ -3506,7 +3652,8 @@ function onClick(e) {
     case 'rp-speak-npc': {
       if (!r) break;
       const scn = scnMap.get(r.id);
-      speak(cleanForSpeech(applyName(scn.turns[r.turnIdx].npc.en)));
+      cancelKoGuide();
+      speakEnglishText(scn.turns[r.turnIdx].npc.en);
       break;
     }
     case 'rp-toggle-kr': {
@@ -3524,7 +3671,9 @@ function onClick(e) {
     case 'rp-speak-model': {
       if (!r) break;
       const scn = scnMap.get(r.id);
-      speak(cleanForSpeech(applyName(scn.turns[r.turnIdx].model)));
+      const t = scn.turns[r.turnIdx];
+      cancelKoGuide();
+      speakEnglishText(t.model, t.no || 0);
       break;
     }
     case 'rp-toggle-mic': toggleMic(); break;
@@ -3551,6 +3700,8 @@ function onClick(e) {
     case 'rp-retry': {
       if (!r) break;
       stopListeningAndTimer();
+      stopMp3Audio();
+      cancelSpeechSynth();
       state.micNotice = ''; state.liveTranscript = '';
       r.grade = null; r.transcript = ''; r.textMode = false; r.textDraft = '';
       render();
@@ -3608,6 +3759,14 @@ function onClick(e) {
       applyTheme();
       render();
       toast(next === 'dark' ? '🌙 다크 모드로 바꿨어요' : '☀️ 라이트 모드로 바꿨어요');
+      break;
+    }
+    case 'toggle-browser-voice': {
+      store.settings.browserVoice = !store.settings.browserVoice;
+      saveStore();
+      stopAllAudio();
+      render();
+      toast(store.settings.browserVoice ? '음성 엔진: 기기 브라우저 음성' : '음성 엔진: ✨ 고음질 신경망 음성 (MP3)');
       break;
     }
     case 'set-theme': {
