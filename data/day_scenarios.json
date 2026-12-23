@@ -153,7 +153,8 @@
          "human resources"
         ]
        ],
-       "passAt": 0.8
+       "passAt": 0.8,
+       "srcIdx": 0
       },
       {
        "model": "I can't find the locker room.",
@@ -175,7 +176,8 @@
          "lockers"
         ]
        ],
-       "passAt": 0.8
+       "passAt": 0.8,
+       "srcIdx": 1
       },
       {
        "model": "I can't find the break room.",
@@ -197,7 +199,8 @@
          "breakroom"
         ]
        ],
-       "passAt": 0.8
+       "passAt": 0.8,
+       "srcIdx": 2
       },
       {
        "model": "I can't find the cafeteria.",
@@ -218,7 +221,8 @@
          "cafeteria"
         ]
        ],
-       "passAt": 0.8
+       "passAt": 0.8,
+       "srcIdx": 3
       }
      ]
     },
@@ -406,7 +410,8 @@
          "cafeteria"
         ]
        ],
-       "passAt": 0.8
+       "passAt": 0.8,
+       "srcIdx": 0
       },
       {
        "model": "Could you show me how to get to the locker room?",
@@ -427,7 +432,8 @@
          "lockers"
         ]
        ],
-       "passAt": 0.8
+       "passAt": 0.8,
+       "srcIdx": 1
       },
       {
        "model": "Could you show me how to get to the time clock?",
@@ -449,7 +455,8 @@
          "clock"
         ]
        ],
-       "passAt": 0.8
+       "passAt": 0.8,
+       "srcIdx": 2
       },
       {
        "model": "Could you show me how to get to the restroom?",
@@ -470,7 +477,8 @@
          "bathroom"
         ]
        ],
-       "passAt": 0.8
+       "passAt": 0.8,
+       "srcIdx": 3
       }
      ]
     }
@@ -944,7 +952,8 @@
          "fourteen"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 0
       },
       {
        "model": "Nurse in Korea for 10 years—first time working in the US.",
@@ -975,7 +984,8 @@
          "ten"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 1
       },
       {
        "model": "Nurse in Korea for 8 years—first time working in the US.",
@@ -1006,7 +1016,8 @@
          "eight"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 2
       },
       {
        "model": "Nurse in Korea for 5 years—first time working in the US.",
@@ -1037,7 +1048,8 @@
          "five"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 3
       }
      ]
     },
@@ -1079,7 +1091,8 @@
          "emergency department"
         ]
        ],
-       "passAt": 0.7
+       "passAt": 0.7,
+       "srcIdx": 0
       },
       {
        "model": "My nursing background is ICU.",
@@ -1098,7 +1111,8 @@
          "intensive care"
         ]
        ],
-       "passAt": 0.7
+       "passAt": 0.7,
+       "srcIdx": 1
       },
       {
        "model": "My nursing background is OR.",
@@ -1117,7 +1131,8 @@
          "operating room"
         ]
        ],
-       "passAt": 0.7
+       "passAt": 0.7,
+       "srcIdx": 2
       },
       {
        "model": "My nursing background is med-surg.",
@@ -1136,7 +1151,8 @@
          "medical surgical"
         ]
        ],
-       "passAt": 0.7
+       "passAt": 0.7,
+       "srcIdx": 3
       }
      ]
     }
@@ -1343,7 +1359,34 @@
          "flow sheet"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 0
+      },
+      {
+       "model": "What did you mean when you said the notes tab earlier?",
+       "modelKr": "아까 전에 노트 탭 말씀하신게 무슨 뜻인가요?",
+       "mission": "**아까 전에 노트 탭 말씀하신게 무슨 뜻인가요?**\n→ 이렇게 물어보세요.",
+       "keywords": [
+        [
+         "what"
+        ],
+        [
+         "mean"
+        ],
+        [
+         "said"
+        ],
+        [
+         "earlier"
+        ],
+        [
+         "notes tab",
+         "note tab",
+         "notes"
+        ]
+       ],
+       "passAt": 0.85,
+       "srcIdx": 1
       },
       {
        "model": "What did you mean when you said the wristband earlier?",
@@ -1367,12 +1410,13 @@
          "wrist band"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 2
       },
       {
-       "model": "What did you mean when you said the report sheet earlier?",
-       "modelKr": "아까 전에 리포트 시트 말씀하신게 무슨 뜻인가요?",
-       "mission": "**아까 전에 리포트 시트 말씀하신게 무슨 뜻인가요?**\n→ 이렇게 물어보세요.",
+       "model": "What did you mean when you said the supply cabinet earlier?",
+       "modelKr": "아까 전에 물품 캐비닛 말씀하신게 무슨 뜻인가요?",
+       "mission": "**아까 전에 물품 캐비닛 말씀하신게 무슨 뜻인가요?**\n→ 이렇게 물어보세요.",
        "keywords": [
         [
          "what"
@@ -1387,34 +1431,12 @@
          "earlier"
         ],
         [
-         "report sheet"
+         "supply cabinet",
+         "supplies"
         ]
        ],
-       "passAt": 0.85
-      },
-      {
-       "model": "What did you mean when you said MAP earlier?",
-       "modelKr": "아까 전에 MAP 말씀하신게 무슨 뜻인가요?",
-       "mission": "**아까 전에 MAP 말씀하신게 무슨 뜻인가요?**\n→ 이렇게 물어보세요.",
-       "keywords": [
-        [
-         "what"
-        ],
-        [
-         "mean"
-        ],
-        [
-         "said"
-        ],
-        [
-         "earlier"
-        ],
-        [
-         "MAP",
-         "mean arterial pressure"
-        ]
-       ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 3
       }
      ]
     },
@@ -1469,7 +1491,8 @@
          "report sheet"
         ]
        ],
-       "passAt": 0.8
+       "passAt": 0.8,
+       "srcIdx": 0
       },
       {
        "model": "I didn't get the flowsheet part—can you go over it with me?",
@@ -1495,7 +1518,8 @@
          "flow sheet"
         ]
        ],
-       "passAt": 0.8
+       "passAt": 0.8,
+       "srcIdx": 1
       },
       {
        "model": "I didn't get the part about the wristband—can you go over it with me?",
@@ -1521,7 +1545,8 @@
          "wrist band"
         ]
        ],
-       "passAt": 0.8
+       "passAt": 0.8,
+       "srcIdx": 2
       },
       {
        "model": "I didn't get the last part—can you go over it with me?",
@@ -1546,7 +1571,8 @@
          "last part"
         ]
        ],
-       "passAt": 0.8
+       "passAt": 0.8,
+       "srcIdx": 3
       }
      ]
     }
@@ -1796,7 +1822,8 @@
          "expiration"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 0
       },
       {
        "model": "Sorry, I missed that—what was it after priming the line?",
@@ -1822,7 +1849,8 @@
          "prime the line"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 1
       },
       {
        "model": "Sorry, I missed that—what was it after the MAP?",
@@ -1847,7 +1875,8 @@
          "mean arterial pressure"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 2
       },
       {
        "model": "Sorry, I missed that—what was it after the blood return?",
@@ -1871,7 +1900,8 @@
          "blood return"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 3
       }
      ]
     }
@@ -3309,7 +3339,8 @@
          "medication pass"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 0
       },
       {
        "model": "Nothing yet, but I'm probably gonna need your help on the dressing change.",
@@ -3334,7 +3365,8 @@
          "dressing"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 1
       },
       {
        "model": "Nothing yet, but I'm probably gonna need your help on the discharge teaching.",
@@ -3359,7 +3391,8 @@
          "discharge"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 2
       },
       {
        "model": "Nothing yet, but I'm probably gonna need your help on the admission assessment.",
@@ -3384,7 +3417,8 @@
          "admission"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 3
       }
      ]
     },
@@ -3435,7 +3469,8 @@
          "PRN"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 0
       },
       {
        "model": "Actually, yes—what did you mean by STAT?",
@@ -3458,7 +3493,8 @@
          "STAT"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 1
       },
       {
        "model": "Actually, yes—what did you mean by NPO?",
@@ -3481,7 +3517,8 @@
          "NPO"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 2
       },
       {
        "model": "Actually, yes—what did you mean by bolus?",
@@ -3504,7 +3541,8 @@
          "bolus"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 3
       }
      ]
     }
@@ -4311,7 +4349,8 @@
          "Kim"
         ]
        ],
-       "passAt": 0.8
+       "passAt": 0.8,
+       "srcIdx": 0
       },
       {
        "model": "Direct admit from Dr. Patel's office.",
@@ -4335,7 +4374,8 @@
          "Patel"
         ]
        ],
-       "passAt": 0.8
+       "passAt": 0.8,
+       "srcIdx": 1
       },
       {
        "model": "Direct admit from Dr. Nguyen's office.",
@@ -4359,7 +4399,8 @@
          "Nguyen"
         ]
        ],
-       "passAt": 0.8
+       "passAt": 0.8,
+       "srcIdx": 2
       },
       {
        "model": "Direct admit from Dr. Garcia's office.",
@@ -4383,7 +4424,8 @@
          "Garcia"
         ]
        ],
-       "passAt": 0.8
+       "passAt": 0.8,
+       "srcIdx": 3
       }
      ]
     },
@@ -9195,86 +9237,8 @@
          "penicillin"
         ]
        ],
-       "passAt": 0.8
-      },
-      {
-       "model": "What happens when you take sulfa?",
-       "modelKr": "설파 복용하면 어떤 증상이 나타나시나요?",
-       "mission": "**설파 복용하면 어떤 증상이 나타나시나요?**\n→ 이렇게 물어보세요.",
-       "keywords": [
-        [
-         "what"
-        ],
-        [
-         "happens",
-         "happen",
-         "reactions",
-         "reaction",
-         "effect",
-         "side effects"
-        ],
-        [
-         "take",
-         "taking"
-        ],
-        [
-         "sulfa",
-         "sulfa drugs"
-        ]
-       ],
-       "passAt": 0.8
-      },
-      {
-       "model": "What happens when you take codeine?",
-       "modelKr": "코데인 복용하면 어떤 증상이 나타나시나요?",
-       "mission": "**코데인 복용하면 어떤 증상이 나타나시나요?**\n→ 이렇게 물어보세요.",
-       "keywords": [
-        [
-         "what"
-        ],
-        [
-         "happens",
-         "happen",
-         "reactions",
-         "reaction",
-         "effect",
-         "side effects"
-        ],
-        [
-         "take",
-         "taking"
-        ],
-        [
-         "codeine"
-        ]
-       ],
-       "passAt": 0.8
-      },
-      {
-       "model": "What happens when you take aspirin?",
-       "modelKr": "아스피린 복용하면 어떤 증상이 나타나시나요?",
-       "mission": "**아스피린 복용하면 어떤 증상이 나타나시나요?**\n→ 이렇게 물어보세요.",
-       "keywords": [
-        [
-         "what"
-        ],
-        [
-         "happens",
-         "happen",
-         "reactions",
-         "reaction",
-         "effect",
-         "side effects"
-        ],
-        [
-         "take",
-         "taking"
-        ],
-        [
-         "aspirin"
-        ]
-       ],
-       "passAt": 0.8
+       "passAt": 0.8,
+       "srcIdx": 0
       }
      ]
     }
@@ -10992,7 +10956,8 @@
          "Miller"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 0
       },
       {
        "model": "Hi, I'm Seongje—I'm Mr. Johnson's nurse today. How are you doing?",
@@ -11019,12 +10984,13 @@
          "Johnson"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 1
       },
       {
-       "model": "Hi, I'm Seongje—I'm Ms. Ramirez's nurse today. How are you doing?",
-       "modelKr": "안녕하세요, 오늘 Ms. Ramirez 환자분 담당 간호사 성제예요. 오늘 어떻게 지내세요?",
-       "mission": "상황: 누군가가 환자를 방문하고 있을 때\n**안녕하세요, 오늘 Ms. Ramirez 환자분 담당 간호사 성제예요. 오늘 어떻게 지내세요?**\n→ 이렇게 물어보세요.",
+       "model": "Hi, I'm Seongje—I'm Mr. Williams's nurse today. How are you doing?",
+       "modelKr": "안녕하세요, 오늘 Mr. Williams 환자분 담당 간호사 성제예요. 오늘 어떻게 지내세요?",
+       "mission": "상황: 누군가가 환자를 방문하고 있을 때\n**안녕하세요, 오늘 Mr. Williams 환자분 담당 간호사 성제예요. 오늘 어떻게 지내세요?**\n→ 이렇게 물어보세요.",
        "keywords": [
         [
          "Seongje"
@@ -11043,15 +11009,16 @@
          "feeling"
         ],
         [
-         "Ramirez"
+         "Williams"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 2
       },
       {
-       "model": "Hi, I'm Seongje—I'm Mrs. Kim's nurse today. How are you doing?",
-       "modelKr": "안녕하세요, 오늘 Mrs. Kim 환자분 담당 간호사 성제예요. 오늘 어떻게 지내세요?",
-       "mission": "상황: 누군가가 환자를 방문하고 있을 때\n**안녕하세요, 오늘 Mrs. Kim 환자분 담당 간호사 성제예요. 오늘 어떻게 지내세요?**\n→ 이렇게 물어보세요.",
+       "model": "Hi, I'm Seongje—I'm Mr. Brown's nurse today. How are you doing?",
+       "modelKr": "안녕하세요, 오늘 Mr. Brown 환자분 담당 간호사 성제예요. 오늘 어떻게 지내세요?",
+       "mission": "상황: 누군가가 환자를 방문하고 있을 때\n**안녕하세요, 오늘 Mr. Brown 환자분 담당 간호사 성제예요. 오늘 어떻게 지내세요?**\n→ 이렇게 물어보세요.",
        "keywords": [
         [
          "Seongje"
@@ -11070,10 +11037,11 @@
          "feeling"
         ],
         [
-         "Kim"
+         "Brown"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 3
       }
      ]
     }
@@ -15328,61 +15296,8 @@
          "Miller"
         ]
        ],
-       "passAt": 0.7
-      },
-      {
-       "model": "I'm taking care of Mr. Johnson. / I'm the nurse for Mr. Johnson.",
-       "modelKr": "제가 Mr. Johnson 환자를 담당합니다. / Mr. Johnson 환자 담당 간호사입니다.",
-       "mission": "**제가 Mr. Johnson 환자를 담당합니다. / Mr. Johnson 환자 담당 간호사입니다.**\n→ 이 뜻을 영어로 말해 보세요.",
-       "keywords": [
-        [
-         "taking care of",
-         "taking care",
-         "the nurse for",
-         "nurse for",
-         "nurse"
-        ],
-        [
-         "Johnson"
-        ]
-       ],
-       "passAt": 0.7
-      },
-      {
-       "model": "I'm taking care of Ms. Ramirez. / I'm the nurse for Ms. Ramirez.",
-       "modelKr": "제가 Ms. Ramirez 환자를 담당합니다. / Ms. Ramirez 환자 담당 간호사입니다.",
-       "mission": "**제가 Ms. Ramirez 환자를 담당합니다. / Ms. Ramirez 환자 담당 간호사입니다.**\n→ 이 뜻을 영어로 말해 보세요.",
-       "keywords": [
-        [
-         "taking care of",
-         "taking care",
-         "the nurse for",
-         "nurse for",
-         "nurse"
-        ],
-        [
-         "Ramirez"
-        ]
-       ],
-       "passAt": 0.7
-      },
-      {
-       "model": "I'm taking care of Mrs. Kim. / I'm the nurse for Mrs. Kim.",
-       "modelKr": "제가 Mrs. Kim 환자를 담당합니다. / Mrs. Kim 환자 담당 간호사입니다.",
-       "mission": "**제가 Mrs. Kim 환자를 담당합니다. / Mrs. Kim 환자 담당 간호사입니다.**\n→ 이 뜻을 영어로 말해 보세요.",
-       "keywords": [
-        [
-         "taking care of",
-         "taking care",
-         "the nurse for",
-         "nurse for",
-         "nurse"
-        ],
-        [
-         "Kim"
-        ]
-       ],
-       "passAt": 0.7
+       "passAt": 0.7,
+       "srcIdx": 0
       }
      ]
     },
@@ -15431,73 +15346,8 @@
          "Miller"
         ]
        ],
-       "passAt": 0.8
-      },
-      {
-       "model": "Did you get a chance to see Mr. Johnson yet?",
-       "modelKr": "혹시 Mr. Johnson 환자분 보셨어요?",
-       "mission": "**혹시 Mr. Johnson 환자분 보셨어요?**\n→ 이렇게 물어보세요.",
-       "keywords": [
-        [
-         "get a chance",
-         "chance"
-        ],
-        [
-         "see",
-         "seen"
-        ],
-        [
-         "yet"
-        ],
-        [
-         "Johnson"
-        ]
-       ],
-       "passAt": 0.8
-      },
-      {
-       "model": "Did you get a chance to see Ms. Ramirez yet?",
-       "modelKr": "혹시 Ms. Ramirez 환자분 보셨어요?",
-       "mission": "**혹시 Ms. Ramirez 환자분 보셨어요?**\n→ 이렇게 물어보세요.",
-       "keywords": [
-        [
-         "get a chance",
-         "chance"
-        ],
-        [
-         "see",
-         "seen"
-        ],
-        [
-         "yet"
-        ],
-        [
-         "Ramirez"
-        ]
-       ],
-       "passAt": 0.8
-      },
-      {
-       "model": "Did you get a chance to see Mrs. Kim yet?",
-       "modelKr": "혹시 Mrs. Kim 환자분 보셨어요?",
-       "mission": "**혹시 Mrs. Kim 환자분 보셨어요?**\n→ 이렇게 물어보세요.",
-       "keywords": [
-        [
-         "get a chance",
-         "chance"
-        ],
-        [
-         "see",
-         "seen"
-        ],
-        [
-         "yet"
-        ],
-        [
-         "Kim"
-        ]
-       ],
-       "passAt": 0.8
+       "passAt": 0.8,
+       "srcIdx": 0
       }
      ]
     },
@@ -15751,7 +15601,8 @@
          "acetaminophen"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 0
       },
       {
        "model": "Could you add Motrin for her pain? She takes it three times daily at home.",
@@ -15783,7 +15634,8 @@
          "ibuprofen"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 1
       },
       {
        "model": "Could you add tramadol for her pain? She takes it three times daily at home.",
@@ -15814,7 +15666,8 @@
          "tramadol"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 2
       },
       {
        "model": "Could you add Norco for her pain? She takes it three times daily at home.",
@@ -15846,7 +15699,8 @@
          "hydrocodone"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 3
       }
      ]
     },
@@ -15903,7 +15757,8 @@
          "Ambien"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 0
       },
       {
        "model": "He takes melatonin at night, not morning—can you change it?",
@@ -15929,7 +15784,8 @@
          "melatonin"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 1
       },
       {
        "model": "He takes his statin at night, not morning—can you change it?",
@@ -15955,7 +15811,8 @@
          "statin"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 2
       },
       {
        "model": "He takes his blood pressure med at night, not morning—can you change it?",
@@ -15983,7 +15840,8 @@
          "blood pressure medication"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 3
       }
      ]
     },
@@ -16065,7 +15923,8 @@
          "Miller"
         ]
        ],
-       "passAt": 0.8
+       "passAt": 0.8,
+       "srcIdx": 0
       },
       {
        "model": "There seems to be a medication discrepancy for Mr. Johnson.",
@@ -16092,12 +15951,13 @@
          "Johnson"
         ]
        ],
-       "passAt": 0.8
+       "passAt": 0.8,
+       "srcIdx": 1
       },
       {
-       "model": "There seems to be a medication discrepancy for Ms. Ramirez.",
-       "modelKr": "Ms. Ramirez 환자 약물 불일치가 있는 것 같습니다.",
-       "mission": "**Ms. Ramirez 환자 약물 불일치가 있는 것 같습니다.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "model": "There seems to be a medication discrepancy for Mr. Williams.",
+       "modelKr": "Mr. Williams 환자 약물 불일치가 있는 것 같습니다.",
+       "mission": "**Mr. Williams 환자 약물 불일치가 있는 것 같습니다.**\n→ 이 뜻을 영어로 말해 보세요.",
        "keywords": [
         [
          "medication",
@@ -16116,15 +15976,16 @@
          "appears"
         ],
         [
-         "Ramirez"
+         "Williams"
         ]
        ],
-       "passAt": 0.8
+       "passAt": 0.8,
+       "srcIdx": 2
       },
       {
-       "model": "There seems to be a medication discrepancy for Mrs. Kim.",
-       "modelKr": "Mrs. Kim 환자 약물 불일치가 있는 것 같습니다.",
-       "mission": "**Mrs. Kim 환자 약물 불일치가 있는 것 같습니다.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "model": "There seems to be a medication discrepancy for Mr. Brown.",
+       "modelKr": "Mr. Brown 환자 약물 불일치가 있는 것 같습니다.",
+       "mission": "**Mr. Brown 환자 약물 불일치가 있는 것 같습니다.**\n→ 이 뜻을 영어로 말해 보세요.",
        "keywords": [
         [
          "medication",
@@ -16143,10 +16004,11 @@
          "appears"
         ],
         [
-         "Kim"
+         "Brown"
         ]
        ],
-       "passAt": 0.8
+       "passAt": 0.8,
+       "srcIdx": 3
       }
      ]
     }
@@ -16219,7 +16081,8 @@
          "Johnson"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 0
       },
       {
        "model": "Dr. S, this is Seongje from 3I, calling about Ms. Park. Are you familiar with this patient?",
@@ -16243,7 +16106,8 @@
          "Park"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 1
       },
       {
        "model": "Dr. S, this is Seongje from 3I, calling about Mr. Lee. Are you familiar with this patient?",
@@ -16267,7 +16131,8 @@
          "Lee"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 2
       },
       {
        "model": "Dr. S, this is Seongje from 3I, calling about Mrs. Choi. Are you familiar with this patient?",
@@ -16291,7 +16156,8 @@
          "Choi"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 3
       }
      ]
     },
@@ -16370,7 +16236,8 @@
          "Kim"
         ]
        ],
-       "passAt": 0.9
+       "passAt": 0.9,
+       "srcIdx": 0
       },
       {
        "model": "Ms. Park is on comfort care, morphine pump. The order expires in an hour—can you renew it?",
@@ -16407,7 +16274,8 @@
          "Park"
         ]
        ],
-       "passAt": 0.9
+       "passAt": 0.9,
+       "srcIdx": 1
       },
       {
        "model": "Ms. Lee is on comfort care, morphine pump. The order expires in an hour—can you renew it?",
@@ -16444,7 +16312,8 @@
          "Lee"
         ]
        ],
-       "passAt": 0.9
+       "passAt": 0.9,
+       "srcIdx": 2
       },
       {
        "model": "Ms. Choi is on comfort care, morphine pump. The order expires in an hour—can you renew it?",
@@ -16481,7 +16350,8 @@
          "Choi"
         ]
        ],
-       "passAt": 0.9
+       "passAt": 0.9,
+       "srcIdx": 3
       }
      ]
     },
@@ -16579,7 +16449,8 @@
          "Mr Kim"
         ]
        ],
-       "passAt": 0.9
+       "passAt": 0.9,
+       "srcIdx": 0
       },
       {
        "model": "Mr. Park, CHF exacerbation, day two. No allergies; HTN, CKD 4, OSA. IV Lasix 40 an hour ago. Now more tachypneic, can't finish sentences, new wheezing. Vitals: 168/98, HR 110, RR 26. SpO2 93 RA, 96 on 2L. Needs bronchodilators and extra Lasix. Can you see him soon?",
@@ -16626,7 +16497,8 @@
          "Mr Park"
         ]
        ],
-       "passAt": 0.9
+       "passAt": 0.9,
+       "srcIdx": 1
       },
       {
        "model": "Mr. Lee, CHF exacerbation, day two. No allergies; HTN, CKD 4, OSA. IV Lasix 40 an hour ago. Now more tachypneic, can't finish sentences, new wheezing. Vitals: 168/98, HR 110, RR 26. SpO2 93 RA, 96 on 2L. Needs bronchodilators and extra Lasix. Can you see him soon?",
@@ -16673,7 +16545,8 @@
          "Mr Lee"
         ]
        ],
-       "passAt": 0.9
+       "passAt": 0.9,
+       "srcIdx": 2
       },
       {
        "model": "Mr. Choi, CHF exacerbation, day two. No allergies; HTN, CKD 4, OSA. IV Lasix 40 an hour ago. Now more tachypneic, can't finish sentences, new wheezing. Vitals: 168/98, HR 110, RR 26. SpO2 93 RA, 96 on 2L. Needs bronchodilators and extra Lasix. Can you see him soon?",
@@ -16720,7 +16593,8 @@
          "Mr Choi"
         ]
        ],
-       "passAt": 0.9
+       "passAt": 0.9,
+       "srcIdx": 3
       }
      ]
     },
@@ -17336,7 +17210,8 @@
          "charge nurse"
         ]
        ],
-       "passAt": 0.7
+       "passAt": 0.7,
+       "srcIdx": 0
       },
       {
        "model": "May I please speak with the nurse manager?",
@@ -17354,12 +17229,13 @@
          "manager"
         ]
        ],
-       "passAt": 0.7
+       "passAt": 0.7,
+       "srcIdx": 1
       },
       {
-       "model": "May I please speak with the attending?",
-       "modelKr": "주치의와 연결해주실 수 있으실까요?",
-       "mission": "**주치의와 연결해주실 수 있으실까요?**\n→ 이렇게 물어보세요.",
+       "model": "May I please speak with the covering nurse?",
+       "modelKr": "커버 간호사와 연결해주실 수 있으실까요?",
+       "mission": "**커버 간호사와 연결해주실 수 있으실까요?**\n→ 이렇게 물어보세요.",
        "keywords": [
         [
          "speak with",
@@ -17368,16 +17244,17 @@
          "talk with"
         ],
         [
-         "attending",
-         "attending physician"
+         "covering nurse",
+         "cover nurse"
         ]
        ],
-       "passAt": 0.7
+       "passAt": 0.7,
+       "srcIdx": 2
       },
       {
-       "model": "May I please speak with the on-call doctor?",
-       "modelKr": "당직 의사와 연결해주실 수 있으실까요?",
-       "mission": "**당직 의사와 연결해주실 수 있으실까요?**\n→ 이렇게 물어보세요.",
+       "model": "May I please speak with the primary nurse?",
+       "modelKr": "주 담당 간호사와 연결해주실 수 있으실까요?",
+       "mission": "**주 담당 간호사와 연결해주실 수 있으실까요?**\n→ 이렇게 물어보세요.",
        "keywords": [
         [
          "speak with",
@@ -17386,11 +17263,11 @@
          "talk with"
         ],
         [
-         "on-call doctor",
-         "on call doctor"
+         "primary nurse"
         ]
        ],
-       "passAt": 0.7
+       "passAt": 0.7,
+       "srcIdx": 3
       }
      ]
     },
@@ -17508,7 +17385,8 @@
          "Kim"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 0
       },
       {
        "model": "Do you know what time Mr. Park goes down for surgery today?",
@@ -17539,7 +17417,8 @@
          "Park"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 1
       },
       {
        "model": "Do you know what time Mr. Lee goes down for surgery today?",
@@ -17570,7 +17449,8 @@
          "Lee"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 2
       },
       {
        "model": "Do you know what time Mr. Choi goes down for surgery today?",
@@ -17601,7 +17481,8 @@
          "Choi"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 3
       }
      ]
     },
@@ -17662,7 +17543,8 @@
          "Kim"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 0
       },
       {
        "model": "Do you know when Mr. Park will get his surgery today?",
@@ -17690,7 +17572,8 @@
          "Park"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 1
       },
       {
        "model": "Do you know when Mr. Lee will get his surgery today?",
@@ -17718,7 +17601,8 @@
          "Lee"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 2
       },
       {
        "model": "Do you know when Mr. Choi will get his surgery today?",
@@ -17746,7 +17630,8 @@
          "Choi"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 3
       }
      ]
     },
@@ -17807,7 +17692,8 @@
          "Kim"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 0
       },
       {
        "model": "Do you know when Mr. Park will get his endoscopy today?",
@@ -17835,7 +17721,8 @@
          "Park"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 1
       },
       {
        "model": "Do you know when Mr. Lee will get his endoscopy today?",
@@ -17863,7 +17750,8 @@
          "Lee"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 2
       },
       {
        "model": "Do you know when Mr. Choi will get his endoscopy today?",
@@ -17891,7 +17779,8 @@
          "Choi"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 3
       }
      ]
     },
@@ -17952,7 +17841,8 @@
          "Kim"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 0
       },
       {
        "model": "Do you know when Mr. Park will get his MRI today?",
@@ -17980,7 +17870,8 @@
          "Park"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 1
       },
       {
        "model": "Do you know when Mr. Lee will get his MRI today?",
@@ -18008,7 +17899,8 @@
          "Lee"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 2
       },
       {
        "model": "Do you know when Mr. Choi will get his MRI today?",
@@ -18036,7 +17928,8 @@
          "Choi"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 3
       }
      ]
     }
@@ -18326,7 +18219,8 @@
          "Miller"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 0
       },
       {
        "model": "I don't see your name listed as Mr. Johnson's primary contact.",
@@ -18354,12 +18248,13 @@
          "Johnson"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 1
       },
       {
-       "model": "I don't see your name listed as Ms. Ramirez's primary contact.",
-       "modelKr": "선생님 성함이 Ms. Ramirez 환자분 주 보호자로 등록되어 있지 않네요.",
-       "mission": "상황: 보호자와 통화할 때\n**선생님 성함이 Ms. Ramirez 환자분 주 보호자로 등록되어 있지 않네요.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "model": "I don't see your name listed as Mr. Williams's primary contact.",
+       "modelKr": "선생님 성함이 Mr. Williams 환자분 주 보호자로 등록되어 있지 않네요.",
+       "mission": "상황: 보호자와 통화할 때\n**선생님 성함이 Mr. Williams 환자분 주 보호자로 등록되어 있지 않네요.**\n→ 이 뜻을 영어로 말해 보세요.",
        "keywords": [
         [
          "don't",
@@ -18379,15 +18274,16 @@
          "contact"
         ],
         [
-         "Ramirez"
+         "Williams"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 2
       },
       {
-       "model": "I don't see your name listed as Mrs. Kim's primary contact.",
-       "modelKr": "선생님 성함이 Mrs. Kim 환자분 주 보호자로 등록되어 있지 않네요.",
-       "mission": "상황: 보호자와 통화할 때\n**선생님 성함이 Mrs. Kim 환자분 주 보호자로 등록되어 있지 않네요.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "model": "I don't see your name listed as Mr. Brown's primary contact.",
+       "modelKr": "선생님 성함이 Mr. Brown 환자분 주 보호자로 등록되어 있지 않네요.",
+       "mission": "상황: 보호자와 통화할 때\n**선생님 성함이 Mr. Brown 환자분 주 보호자로 등록되어 있지 않네요.**\n→ 이 뜻을 영어로 말해 보세요.",
        "keywords": [
         [
          "don't",
@@ -18407,10 +18303,11 @@
          "contact"
         ],
         [
-         "Kim"
+         "Brown"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 3
       }
      ]
     },
@@ -20126,60 +20023,8 @@
          "flushes"
         ]
        ],
-       "passAt": 0.7
-      },
-      {
-       "model": "We've run out of alcohol pads.",
-       "modelKr": "알코올 패드 다 떨어졌네요.",
-       "mission": "**알코올 패드 다 떨어졌네요.**\n→ 이 뜻을 영어로 말해 보세요.",
-       "keywords": [
-        [
-         "run out",
-         "run out of",
-         "ran out",
-         "out of"
-        ],
-        [
-         "alcohol pads",
-         "alcohol pad"
-        ]
-       ],
-       "passAt": 0.7
-      },
-      {
-       "model": "We've run out of IV tubing.",
-       "modelKr": "IV 튜빙 다 떨어졌네요.",
-       "mission": "**IV 튜빙 다 떨어졌네요.**\n→ 이 뜻을 영어로 말해 보세요.",
-       "keywords": [
-        [
-         "run out",
-         "run out of",
-         "ran out",
-         "out of"
-        ],
-        [
-         "IV tubing",
-         "tubing"
-        ]
-       ],
-       "passAt": 0.7
-      },
-      {
-       "model": "We've run out of gloves.",
-       "modelKr": "장갑 다 떨어졌네요.",
-       "mission": "**장갑 다 떨어졌네요.**\n→ 이 뜻을 영어로 말해 보세요.",
-       "keywords": [
-        [
-         "run out",
-         "run out of",
-         "ran out",
-         "out of"
-        ],
-        [
-         "gloves"
-        ]
-       ],
-       "passAt": 0.7
+       "passAt": 0.7,
+       "srcIdx": 0
       }
      ]
     },
@@ -23058,7 +22903,8 @@
          "signing bonus"
         ]
        ],
-       "passAt": 0.8
+       "passAt": 0.8,
+       "srcIdx": 0
       },
       {
        "model": "I'd appreciate it if you could add relocation assistance to your offer.",
@@ -23081,7 +22927,8 @@
          "relocation assistance"
         ]
        ],
-       "passAt": 0.8
+       "passAt": 0.8,
+       "srcIdx": 1
       },
       {
        "model": "I'd appreciate it if you could add tuition reimbursement to your offer.",
@@ -23104,7 +22951,8 @@
          "tuition reimbursement"
         ]
        ],
-       "passAt": 0.8
+       "passAt": 0.8,
+       "srcIdx": 2
       },
       {
        "model": "I'd appreciate it if you could add more PTO to your offer.",
@@ -23128,7 +22976,8 @@
          "vacation"
         ]
        ],
-       "passAt": 0.8
+       "passAt": 0.8,
+       "srcIdx": 3
       }
      ]
     },
@@ -25741,7 +25590,8 @@
          "pain medication"
         ]
        ],
-       "passAt": 0.8
+       "passAt": 0.8,
+       "srcIdx": 0
       },
       {
        "model": "The patient asked for a sleeping pill. Can the patient have it?",
@@ -25768,7 +25618,8 @@
          "sleep aid"
         ]
        ],
-       "passAt": 0.8
+       "passAt": 0.8,
+       "srcIdx": 1
       },
       {
        "model": "The patient asked for a laxative. Can the patient have it?",
@@ -25794,7 +25645,8 @@
          "stool softener"
         ]
        ],
-       "passAt": 0.8
+       "passAt": 0.8,
+       "srcIdx": 2
       },
       {
        "model": "The patient asked for ice water. Can the patient have it?",
@@ -25820,7 +25672,8 @@
          "water"
         ]
        ],
-       "passAt": 0.8
+       "passAt": 0.8,
+       "srcIdx": 3
       }
      ]
     },
@@ -27784,7 +27637,8 @@
          "half"
         ]
        ],
-       "passAt": 0.9
+       "passAt": 0.9,
+       "srcIdx": 0
       },
       {
        "model": "Urine output's under 0.3 cc/kg/hr for two hours. Systolic still 80s–90s on norepi. Add dopamine or more fluids?",
@@ -27820,7 +27674,8 @@
          "0.3"
         ]
        ],
-       "passAt": 0.9
+       "passAt": 0.9,
+       "srcIdx": 1
       },
       {
        "model": "Urine output's under 0.2 cc/kg/hr for two hours. Systolic still 80s–90s on norepi. Add dopamine or more fluids?",
@@ -27856,7 +27711,8 @@
          "0.2"
         ]
        ],
-       "passAt": 0.9
+       "passAt": 0.9,
+       "srcIdx": 2
       },
       {
        "model": "Urine output's under 1 cc/kg/hr for two hours. Systolic still 80s–90s on norepi. Add dopamine or more fluids?",
@@ -27893,7 +27749,8 @@
          "one"
         ]
        ],
-       "passAt": 0.9
+       "passAt": 0.9,
+       "srcIdx": 3
       }
      ]
     },
@@ -28432,7 +28289,8 @@
          "midnight"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 0
       },
       {
        "model": "You need to be NPO for 6 hours, so please don't eat or drink anything after 2 AM.",
@@ -28467,7 +28325,8 @@
          "two am"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 1
       },
       {
        "model": "You need to be NPO for 12 hours, so please don't eat or drink anything after 8 PM.",
@@ -28502,7 +28361,8 @@
          "eight pm"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 2
       },
       {
        "model": "You need to be NPO for 8 hours, so please don't eat or drink anything after 10 PM.",
@@ -28537,7 +28397,8 @@
          "ten pm"
         ]
        ],
-       "passAt": 0.85
+       "passAt": 0.85,
+       "srcIdx": 3
       }
      ]
     },

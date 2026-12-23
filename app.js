@@ -1605,7 +1605,8 @@ function rpTurn(scn, r) {
   if (v.mission) out.mission = v.mission;
   if (Array.isArray(v.keywords)) out.keywords = v.keywords;
   if (typeof v.passAt === 'number') out.passAt = v.passAt;
-  out.variantIdx = vi;
+  // 문맥 고정 턴은 턴 옵션이 문장 variants 의 부분집합 → 오디오는 원래 옵션 번호(srcIdx)
+  out.variantIdx = (typeof v.srcIdx === 'number') ? v.srcIdx : vi;
   out.variantCount = t.variants.length;
   return out;
 }
