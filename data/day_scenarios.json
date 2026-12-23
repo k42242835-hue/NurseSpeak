@@ -1108,7 +1108,8 @@
         [
          "ICU",
          "I C U",
-         "intensive care"
+         "intensive care",
+         "intensive care unit"
         ]
        ],
        "passAt": 0.7,
@@ -1133,26 +1134,6 @@
        ],
        "passAt": 0.7,
        "srcIdx": 2
-      },
-      {
-       "model": "My nursing background is med-surg.",
-       "modelKr": "저는 내과계 병동 관련 경력이 있습니다.",
-       "mission": "상황: 만약 프리셉터가 나에 대해 전혀 들은 적도 없고, 모를 경우\n**저는 내과계 병동 관련 경력이 있습니다.**\n→ 이 뜻을 영어로 말해 보세요.",
-       "keywords": [
-        [
-         "nursing background",
-         "nursing experience",
-         "experience",
-         "background"
-        ],
-        [
-         "med-surg",
-         "med surg",
-         "medical surgical"
-        ]
-       ],
-       "passAt": 0.7,
-       "srcIdx": 3
       }
      ]
     }

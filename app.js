@@ -436,14 +436,16 @@ const PREP_BREAK_BEFORE = new Set(['to', 'for', 'with', 'of', 'in', 'on', 'at', 
 function openerChunkCount(parsed) {
   const chunks = parsed.chunks || [];
   const GREET = /^(excuse me|hi|hello|hey|sorry|actually|by the way|good morning|good afternoon|good evening|well|okay|ok|yes|yeah|oh|um|uh|alright|right|so|and|thanks|thank you)$/;
-  const TITLE = /^(dr|doctor|mr|mrs|ms|miss|nurse)\.?\s+[a-z]+$/;
+  const TITLE = /^(dr|doctor|mr|mrs|ms|miss|nurse)\.?\s+([a-z]+)$/;
   const norm = (s) => s.replace(/[()]/g, '').replace(/[,.;:!?—–"'“”]+/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
   let best = 0;
   const maxK = Math.min(chunks.length - 1, 4);
   for (let k = 1; k <= maxK; k++) {
     const t = norm(chunks.slice(0, k).map(c => c.text).join(' '));
     if (!t) continue;
-    if (GREET.test(t) || TITLE.test(t)) best = k;
+    const tm = t.match(TITLE);
+    // 'Nurse in Korea' 처럼 호칭+기능어는 이름 호칭(Dr. Kim / Nurse Kim)이 아니므로 도입부로 보지 않는다
+    if (GREET.test(t) || (tm && !FUNCTION_WORDS.has(tm[2]))) best = k;
   }
   return best;
 }
@@ -498,6 +500,25 @@ function scoreMaskPhrase(idxs, chunks, tokens) {
   });
   if (isQ || (idxs.length >= 2 && AUX_CUES.has(firstWord))) w += 2.5;
   return w;
+}
+
+/* 토큰 하나의 빈칸 우선순위 — 내용어(수치·의문사·임상용어·3자 이상 비기능어)는
+   조동사(1.2)·기능어·대명사(0.25)보다 항상 높다. */
+function tokenMaskWeight(t) {
+  if (/^\d/.test(t)) return 2.5;
+  if (QUESTION_WORDS.has(t)) return 3.2;
+  if (CLINICAL_SHORT.has(t)) return 2.2;
+  if (AUX_CUES.has(t)) return 1.2;
+  if (FUNCTION_WORDS.has(t)) return 0.25;
+  if (/^[a-z]+$/.test(t)) return t.length >= 6 ? 2.2 : (t.length >= 4 ? 1.8 : 1.4);
+  return 0.5;
+}
+/* 청크(단어) 하나의 빈칸 우선순위: 그 안에서 가장 중요한 토큰 기준 */
+function chunkMaskWeight(ck, tokens) {
+  const ws = chunkTokenWords(ck, tokens);
+  let best = 0;
+  ws.forEach(t => { const w = tokenMaskWeight(t); if (w > best) best = w; });
+  return best;
 }
 
 /* 대안 구분자(= · /)로 최상위 조각을 나눈다. (조각 뒤에 온 구분자도 함께 보관) */
@@ -563,10 +584,8 @@ function makeBlanks(rawPrimary, seed, pct, opts) {
 function makeBlanksSingle(rawPrimary, seed, pct, opts) {
   // pct: 이 단계에서 가릴 분량(%). 무작위로 띄엄띄엄 고르지 않고
   // 1) 문장 앞 도입부·인사말은 뼈대로 남기고
-  // 2) 뒤쪽의 핵심 구문(의문사·동사구·목적어·수치 덩어리)에서 시작해
-  // 3) 앞쪽(연속된 인접 단어)으로 한 단어씩 빈칸 덩어리를 넓혀 간다.
-  //    같은 확장 순서를 쓰므로 단계가 올라가면 이전 빈칸은 그대로 유지된 채
-  //    연속된 빈칸 덩어리만 점점 커진다.
+  // 2) 핵심 내용어(동사·명사·형용사·부사·수치·임상용어) 청크를 기능어·대명사·조동사보다 먼저 가리며
+  // 3) 같은 우선순위 순서를 쓰므로 단계가 올라가면 이전 빈칸은 그대로 유지된 채 확장된다.
   const parsed = parseDisplay(rawPrimary);
   const chunks = parsed.chunks, tokens = parsed.tokens;
   const p = Math.max(0, Math.min(95, Number(pct) || 25));
@@ -595,14 +614,26 @@ function makeBlanksSingle(rawPrimary, seed, pct, opts) {
       else { R++; order.push({ ph: core[R], dir: 1 }); }
     }
   }
-  if (openerIdx.length) order.push({ ph: { idx: openerIdx, weight: 0 }, dir: -1 });
 
-  // 2) 구문 순서를 '문장에서 연속으로 이어지는 단어(청크) 순서'로 펼친다
+  // 2) 펼치기: 내용어 청크를 기능어·대명사(me·it·you 등)·조동사보다 항상 먼저 가린다.
+  //    점수가 같으면 1)의 구문 확장 순서와 구문 안 방향(뒤→앞 / 앞→뒤)을 따른다.
   const seq = [];
-  for (const o of order) {
-    const arr = o.ph.idx.slice();
-    if (o.dir < 0) arr.reverse();
-    for (const ci of arr) seq.push(ci);
+  const expanded = [];
+  order.forEach((o, ri) => {
+    for (const ci of o.ph.idx) expanded.push({ ci, ri, dir: o.dir });
+  });
+  expanded.sort((a, b) => {
+    const wa = chunkMaskWeight(chunks[a.ci], tokens);
+    const wb = chunkMaskWeight(chunks[b.ci], tokens);
+    if (Math.abs(wb - wa) > 1e-9) return wb - wa;
+    if (a.ri !== b.ri) return a.ri - b.ri;
+    return a.dir < 0 ? b.ci - a.ci : a.ci - b.ci;
+  });
+  for (const x of expanded) seq.push(x.ci);
+  // 도입부·인사말(Excuse me, / Hi, 등)은 핵심 구문 뒤 맨 마지막에 가린다.
+  if (openerIdx.length) {
+    const op = openerIdx.slice().sort((a, b) => b - a);
+    for (const ci of op) seq.push(ci);
   }
   const total = seq.length;
   if (!total) return { parsed, chosen: new Set(), eligibleCount: 0, blankCount: 0, pct: p };
@@ -628,6 +659,14 @@ function makeBlanksSingle(rawPrimary, seed, pct, opts) {
   }
   const chosen = new Set(seq.slice(0, k));
   return { parsed, chosen, eligibleCount: total, blankCount: chosen.size, pct: p };
+}
+
+/* 빈칸 뒤에 붙어 있던 마침표·쉼표·물음표 등은 빈칸 밖에 남겨 문장부호가 사라지지 않게 한다. */
+function splitTrailingPunct(text) {
+  const s = String(text == null ? '' : text);
+  const m = s.match(/^([\s\S]*?)([.,!?;:…]+["')\]]*)$/);
+  if (!m || !m[1]) return { core: s, tail: '' };
+  return { core: m[1], tail: m[2] };
 }
 
 function firstLetterHint(alt) {
@@ -1450,7 +1489,7 @@ function speakEnglishText(rawText, explicitNo, opts) {
 }
 
 /* ---------- 2·3단계 한국어 뜻 음성 안내 → 끝나면 자동으로 마이크 대기 ----------
-   (1단계는 영어 문장 en-US 자동 재생 → 따라 말하기) */
+   (1단계는 영어 문장 en-US 자동 재생 → 끝나면 자동으로 마이크 대기) */
 let koGuideToken = 0;
 let pendingAutoMicTimer = null;
 function cancelKoGuide() {
@@ -1508,17 +1547,84 @@ function speakKoreanGuideAndQueueMic(text, no, item) {
   browserFallback();
 }
 
+/* ---------- 1단계: 영어 문장(en-US) → 끝나면 자동으로 마이크 대기 ----------
+   - MP3·브라우저 TTS가 실제로 끝난 뒤에만 startRecognition (스피커 소리를 마이크가 듣지 않게)
+   - 자동재생·마이크 권한이 막히면 조용히 멈추고 수동 🎤 버튼은 그대로 쓸 수 있다 */
+function audioStillPlaying() {
+  if (mp3State.playing) return true;
+  try {
+    return !!(typeof window !== 'undefined' && window.speechSynthesis && window.speechSynthesis.speaking);
+  } catch (e) { return false; }
+}
+function speakStep1AndQueueMic(it) {
+  if (typeof window === 'undefined' || !it) return;
+  const token = ++koGuideToken;
+  clearTimeout(pendingAutoMicTimer);
+  pendingAutoMicTimer = null;
+  cancelSpeechSynth();
+  stopMp3Audio();
+  stopListeningAndTimer();
+  state.micNotice = ''; state.liveTranscript = '';
+  const enText = cleanForSpeech(applyName(it.final));
+  const startMicNow = () => {
+    if (token !== koGuideToken) return;
+    clearTimeout(pendingAutoMicTimer);
+    pendingAutoMicTimer = null;
+    const a = activeSess();
+    if (!a || a.kind !== 'drill') return;
+    const d = state.drill;
+    if (!d || d.stage !== 1 || d.grade || d.revealed || d.textMode || state.listening) return;
+    if (!micSupported()) return;
+    startRecognition();
+  };
+  const startMicIfSilent = (startedAt) => {
+    if (token !== koGuideToken) return;
+    if (audioStillPlaying() && Date.now() - startedAt < 20000) {
+      clearTimeout(pendingAutoMicTimer);
+      pendingAutoMicTimer = setTimeout(() => startMicIfSilent(startedAt), 300);
+      return;
+    }
+    startMicNow();
+  };
+  const t0 = Date.now();
+  // onended가 오지 않는 환경(자동재생 차단 등)을 위한 안전 타이머
+  if (micSupported()) {
+    const estMs = Math.max(1500, Math.round(enText.length * 90)) + 2000;
+    pendingAutoMicTimer = setTimeout(() => startMicIfSilent(t0), estMs);
+  }
+  const browserSpeak = () => {
+    if (token !== koGuideToken) return;
+    if (typeof window === 'undefined' || !window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') return;
+    const u = new SpeechSynthesisUtterance(enText);
+    u.lang = 'en-US';
+    u.rate = store.settings.rate || 0.95;
+    const v = pickVoiceFor('en-US');
+    if (v) u.voice = v;
+    u.onend = startMicNow;
+    u.onerror = () => { /* onend가 안 오는 경우 위 안전 타이머가 처리 */ };
+    try { window.speechSynthesis.speak(u); } catch (e) {}
+  };
+  const vi = (it.variantIdx != null) ? it.variantIdx : null;
+  if (it.no && mp3NameOk(it.final, it.kr) && playMp3('en', it.no, {
+    variant: vi,
+    rate: store.settings.rate || 1,
+    onended: startMicNow,
+    fallback: browserSpeak
+  })) return;
+  browserSpeak();
+}
+
 function maybeAutoSpeak() {
   if (typeof window === 'undefined') return;
-  // 1단계: 영어 문장(en-US)을 먼저 읽어 주고 사용자가 따라 말하기
+  // 1단계: 영어 문장(en-US)을 먼저 읽어 주고, 끝나면 자동으로 마이크 대기 (따라 말하기)
   if (store.settings.autoSpeak && state.tab === 'drill' && state.drill && !state.drill.done) {
     const d = state.drill;
-    if (d.stage === 1 && !d.grade) {
+    if (d.stage === 1 && !d.grade && !d.revealed && !d.textMode) {
       const key = `d:${d.nos[d.idx]}:${d.idx}:${d.nonce}`;
       if (state.autoKey !== key) {
         state.autoKey = key;
         const it = drillItem();
-        if (it) speakEnglishItem(it);
+        if (it) speakStep1AndQueueMic(it);
       }
     }
   } else if (store.settings.autoSpeak && state.tab === 'roleplay' && state.roleplay && !state.roleplay.done) {
@@ -1890,14 +1996,14 @@ function ensureDayScenarios() {
    6. RECOGNITION + COUNTDOWN TIMER
    ========================================================================= */
 /* ---------- SpeechRecognition: continuous + 침묵 자동 종료 + 조기 onend 자동 재시작 ----------
-   - 롤플레이: continuous=true, 마지막 onresult 뒤 2.4초 침묵이면 자동 종료·채점
-   - 드릴: continuous=true, 마지막 onresult 뒤 1.6초 침묵이면 자동 종료·채점
+   - 롤플레이: continuous=true, 마지막 onresult 뒤 1.6초 침묵이면 자동 종료·채점
+   - 드릴: continuous=true, 마지막 onresult 뒤 1.0초 침묵이면 자동 종료·채점
    - 아무 말 없이 대기하면 8초 뒤 기존 안내 메시지
    - 삼성 브라우저·Android Chrome 등은 continuous=true여도 onend를 조기에 끊으므로,
      사용자가 멈췄거나(탭) 침묵 타이머가 끝난 게 아니면 조용히 재시작하고
      확정된 텍스트(accumulatedTranscript) 뒤에 새 결과를 이어 붙인다.
    - 재시작 횟수 상한(안전장치)을 넘거나 aborted·권한 오류면 재시작하지 않고 중단/채점. */
-const RECOG_SILENCE_MS = { roleplay: 2400, drill: 1600 };
+const RECOG_SILENCE_MS = { roleplay: 1600, drill: 1000 };
 const RECOG_NOSPEECH_MS = 8000;
 const RECOG_MAX_RESTARTS = 12;
 const RECOG_RESTART_DELAY_MS = 140;
@@ -2005,6 +2111,7 @@ function startRecognition() {
   cancelSpeechSynth();
   stopMp3Audio();
   stopListeningAndTimer();
+  koGuideToken++;   // 대기 중인 자동 마이크 콜백·오디오 onended 무효화
   clearTimeout(pendingAutoMicTimer); pendingAutoMicTimer = null;
   state.micNotice = ''; state.liveTranscript = '';
   const a = activeSess();
@@ -2040,7 +2147,7 @@ function beginRecognitionInstance(isRestart) {
     recog = r;
     r.lang = 'en-US';
     r.interimResults = true;
-    r.continuous = true;          // 1~3초 침묵에 끊기지 않도록 (종료는 silenceTimer·탭으로 관리)
+    r.continuous = true;          // 짧은 침묵에 끊기지 않도록 (종료는 silenceTimer·탭으로 관리)
     r.maxAlternatives = 3;
     r.onresult = (ev) => {
       if (myId !== recogInstanceId) return;
@@ -2817,9 +2924,9 @@ function renderSentenceCard(item) {
     const { parsed, chosen } = makeBlanks(rawPrimary, item.no, stagePct, { stage: st, plan });
     const chunksHtml = parsed.chunks.map((ck, i) => {
       if (chosen.has(i)) {
-        return d.hint
-          ? `<span class="chunk blankbox filled">${esc(ck.text)}</span>`
-          : `<span class="chunk blankbox">____</span>`;
+        if (d.hint) return `<span class="chunk blankbox filled">${esc(ck.text)}</span>`;
+        const tp = splitTrailingPunct(ck.text);
+        return `<span class="chunk blankbox">____</span>${esc(tp.tail)}`;
       }
       return `<span class="chunk">${tapWords(ck.text)}</span>`;
     }).join(' ');
@@ -2897,7 +3004,10 @@ function renderMicZone(kind) {
   if (!a) return '';
   const s = a.s;
   const listening = state.listening;
-  const koQueued = kind === 'drill' && state.drill && state.drill.stage >= 2 && store.settings.koGuide && !state.drill.grade && !state.drill.revealed;
+  const dNow = kind === 'drill' ? state.drill : null;
+  const koQueued = kind === 'drill' && dNow && dNow.stage >= 2 && store.settings.koGuide && !dNow.grade && !dNow.revealed;
+  const step1Key = dNow ? `d:${dNow.nos[dNow.idx]}:${dNow.idx}:${dNow.nonce}` : '';
+  const step1Queued = kind === 'drill' && dNow && dNow.stage === 1 && !dNow.grade && !dNow.revealed && !dNow.textMode && !state.micNotice && micSupported() && (store.settings.autoSpeak || state.autoKey === step1Key);
   const selfPassAct = kind === 'drill' ? 'self-pass' : 'rp-self-pass';
   const selfFailAct = kind === 'drill' ? 'self-fail' : 'rp-self-fail';
   const textAct = kind === 'drill' ? 'toggle-text' : 'rp-toggle-text';
@@ -2908,7 +3018,7 @@ function renderMicZone(kind) {
     h += `<div class="countdown" id="countdown"><div class="cd-track"><i class="cd-fill" id="cdFill"></i></div><span class="cd-text" id="cdText">…</span></div>`;
   }
   h += `<button class="mic-btn ${listening ? 'listening' : ''}" data-action="${micAct}" aria-label="${listening ? '듣기 끝내고 채점' : '말하기 시작'}"><span>${listening ? '⏹' : '🎤'}</span></button>`;
-  h += `<div class="mic-label ${listening ? 'listening' : ''}">${listening ? '듣는 중… 다 말하면 탭해서 채점' : (koQueued ? '한국어 안내가 끝나면 마이크가 자동으로 켜져요' : '탭하고 말하기')}</div>`;
+  h += `<div class="mic-label ${listening ? 'listening' : ''}">${listening ? '듣는 중… 다 말하면 탭해서 채점' : (koQueued ? '한국어 안내가 끝나면 마이크가 자동으로 켜져요' : (step1Queued ? '문장을 다 들려주면 마이크가 자동으로 켜져요' : '탭하고 말하기'))}</div>`;
   if (listening || state.liveTranscript) h += `<div class="live-transcript" id="liveTranscript" lang="en">${esc(state.liveTranscript)}</div>`;
   if (state.micNotice) h += `<div class="mic-note">${esc(state.micNotice)}</div>`;
   h += `<div class="fallback-row">`;
@@ -3327,11 +3437,11 @@ function renderSettings() {
         <button class="switch ${store.settings.timer ? 'on' : ''}" data-action="toggle-timer" aria-label="타이머 켜기/끄기"></button>
       </div>
       <div class="set-row">
-        <div><div class="sr-label">🇰🇷 2·3·4단계 한국어 음성 안내</div><div class="sr-sub">2단계(빈칸)부터는 영어 음성 대신 한국어 뜻을 먼저 읽어 주고, 안내가 끝나면 마이크가 자동으로 대기해요. (1단계는 영어 en-US 자동 재생)</div></div>
+        <div><div class="sr-label">🇰🇷 2·3·4단계 한국어 음성 안내</div><div class="sr-sub">2단계(빈칸)부터는 영어 음성 대신 한국어 뜻을 먼저 읽어 주고, 안내가 끝나면 마이크가 자동으로 대기해요. (1단계는 영어 en-US 자동 재생 후 마이크 자동 대기)</div></div>
         <button class="switch ${store.settings.koGuide ? 'on' : ''}" data-action="toggle-koguide" aria-label="한국어 음성 안내 켜기/끄기"></button>
       </div>
       <div class="set-row">
-        <div><div class="sr-label">🔊 자동 듣기</div><div class="sr-sub">1단계 문장이 바뀌면 원어민 음성을 자동으로 들려줘요. (롤플레이 상대 대사도 자동 재생)</div></div>
+        <div><div class="sr-label">🔊 자동 듣기</div><div class="sr-sub">1단계 문장이 바뀌면 원어민 음성을 자동으로 들려주고, 끝나면 마이크가 자동으로 켜져요. (롤플레이 상대 대사도 자동 재생)</div></div>
         <button class="switch ${store.settings.autoSpeak ? 'on' : ''}" data-action="toggle-autospeak" aria-label="자동 듣기 켜기/끄기"></button>
       </div>
       <div class="set-row">
@@ -3358,13 +3468,13 @@ function renderSettings() {
       <h3>📖 사용 안내</h3>
       <ul class="guide-list">
         <li><b>단어 수에 따라 2~5단계 자동 구성</b> — 5단어 이하 <b>2단계</b>(0% → 100%) · 6~9단어 <b>3단계</b>(0% → 40% → 100%) · 10~13단어 <b>4단계</b>(0% → 25% → 60% → 100%) · 14단어 이상 <b>5단계</b>(0% → 20% → 45% → 70% → 100%).</li>
-        <li><b>1단계 (0% 빈칸)</b> — 전체 문장을 보고 영어 음성(en-US)을 먼저 들은 뒤 따라 말해요. 원어민 음성은 0.8x/1x/1.2x로 조절해요.</li>
+        <li><b>1단계 (0% 빈칸)</b> — 전체 문장을 보고 영어 음성(en-US)을 먼저 들은 뒤 따라 말해요. 음성이 끝나면 마이크가 자동으로 켜지고, 말이 끝난 뒤 1초 조용하면 자동 채점돼요. 원어민 음성은 0.8x/1x/1.2x로 조절해요.</li>
         <li><b>중간 빈칸 단계</b> — 단계가 올라갈수록 빈칸이 점점 늘어나요(앞 단계 빈칸을 포함). 영어 음성 대신 <b>한국어 뜻 음성(ko-KR)</b>을 먼저 듣고, 끝나면 마이크가 자동으로 켜져 영어로 말해요.</li>
         <li><b>마지막 단계 (100% 가림 · 실전 인출)</b> — 한국어 뜻만 보고 전체 문장을 영어로 말해요. 한국어 안내가 끝나면 마이크가 자동으로 대기하고, 막히면 <b>첫 글자 힌트 · 영어 힌트</b>를 써요. (🇰🇷 한국어 안내·⏱ 타이머·듣기 속도는 이 설정 탭에서 바꿔요)</li>
         <li><b>반복 횟수 자동 조정</b> — 문장 길이에 따라 마지막 단계 목표 통과 횟수가 정해져요(8단어 이하 1회 · 9~13단어 2회 · 14단어 이상 3회). <b>1/2</b>처럼 진행 배지가 보이고, 언제든 <b>⏭ 건너뛰기</b>로 다음 문장으로 넘어갈 수 있어요.</li>
         <li>홈의 <b>주제별 복습 칩</b>(#노티·SBAR · #인계 · #약물·IV · #환자·통증 · #보호자·설명 · #응급·Code · #출근·적응)을 누르면 Day 제목·키워드로 자동 매칭된 문장만 모여 복습할 수 있어요. Day 카드는 진도 나갈 때, 주제 칩은 복습할 때 써요.</li>
         <li>드릴 중간중간 <b>💡 Day 꿀팁 · 표현 팁 · 📍 상황 메모 · 👂 상대 대답</b> 카드로 표현 설명을 함께 보여줘요.</li>
-        <li>마이크 채점은 맞은 단어 <b>초록</b>, 빠진 단어 <b>빨강</b>으로 표시하고 일치율이 80% 이상이면 통과예요.</li>
+        <li>마이크 채점은 맞은 단어 <b>초록</b>, 빠진 단어 <b>빨강</b>으로 표시하고 일치율이 80% 이상이면 통과예요. (말이 끝난 뒤 침묵 자동 채점: 드릴 1초 · 롤플레이 1.6초)</li>
         <li>조용한 곳에서는 <b>✅ 알아요 / 🔁 다시</b>나 <b>⌨️ 텍스트로 체크</b>를 써도 돼요.</li>
         <li>문장 속 <b>보이는 단어를 탭</b>하면 미국식 발음기호(IPA)와 <b>🔊 단어 듣기</b>가 나와요. 빈칸으로 가려된 단어는 탭되지 않아요.</li>
         <li>상단 달 아이콘 또는 설정 탭에서 <b>라이트 / 다크 모드</b>를 바꿀 수 있어요. 기본은 기기 설정을 따라요.</li>
@@ -3574,7 +3684,14 @@ function onClick(e) {
       const it = drillItem();
       if (!it) break;
       cancelKoGuide();
-      speakEnglishItem(it);
+      if (d && d.stage === 1 && !d.grade && !d.revealed && !d.textMode) {
+        // 1단계: 다시 들려주고 끝나면 다시 자동으로 마이크 대기
+        state.autoKey = `d:${d.nos[d.idx]}:${d.idx}:${d.nonce}`;
+        speakStep1AndQueueMic(it);
+        render();
+      } else {
+        speakEnglishItem(it);
+      }
       break;
     }
     case 'speak-english-hint': {
@@ -3619,6 +3736,7 @@ function onClick(e) {
       break;
     }
     case 'open-sheet': {
+      cancelKoGuide();   // 시트를 여는 동안 자동 마이크·음성이 뒤에서 겹치지 않게
       state.sheet = btn.dataset.sheet || '';
       render();
       break;
@@ -3645,6 +3763,7 @@ function onClick(e) {
     case 'toggle-reveal': {
       if (!d) break;
       d.revealed = !d.revealed;
+      if (d.revealed) { cancelKoGuide(); stopListeningAndTimer(); }
       render();
       break;
     }
@@ -3654,6 +3773,7 @@ function onClick(e) {
     case 'toggle-text': {
       const a = activeSess();
       if (!a) break;
+      cancelKoGuide();
       stopListeningAndTimer();
       state.micNotice = '';
       a.s.grade = null;
@@ -3672,6 +3792,8 @@ function onClick(e) {
     }
     case 'reveal': {
       if (!d) break;
+      cancelKoGuide();
+      stopListeningAndTimer();
       d.revealed = true;
       render();
       break;
@@ -4040,6 +4162,7 @@ if (typeof module !== 'undefined' && module.exports) {
     normalizeTokens, withinOneEdit, tokMatch, getAlternatives, getGradedAlternatives, parseDisplay, alignTokens,
     gradeDrill, buildGradeDisplay, mapVariantTokensToFull, makeBlanks, splitSentenceGroups, firstLetterHint,
     matchKeywordGroups, cleanForSpeech, cleanForKoreanSpeech, isContentChunk, isContentToken,
-    wordCountForItem, actualWordCount, stageTemplateForWords, stagePlanOf, stageInfo, repTargetForWords, repTargetOf
+    wordCountForItem, actualWordCount, stageTemplateForWords, stagePlanOf, stageInfo, repTargetForWords, repTargetOf,
+    chunkMaskWeight, tokenMaskWeight, splitTrailingPunct
   };
 }
