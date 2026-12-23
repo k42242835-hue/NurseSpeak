@@ -1,6 +1,6 @@
 # 🎙️ 널스픽 (NurSpeak · 저장소 NurseSpeak) — 간호사 영어 스피킹 드릴
 
-미국간호사멘토 소피아 **미숨영(854문장)** + **100일 챌린지(202문장)** 데이터를 스픽(Speak) 스타일의
+미국간호사멘토 소피아 **미숨영(899장)** + **100일 챌린지(204장)** 데이터를 스픽(Speak) 스타일의
 **단어 수에 따라 2~5단계로 자동 조절되는 빈칸 스피킹 드릴 + 임상 시나리오 롤플레이**로 연습하는 정적 웹앱입니다.
 GitHub Pages에서 그대로 동작하며, 진도·오답·즐겨찾기는 각 기기의 `localStorage`에만 저장됩니다.
 
@@ -13,13 +13,15 @@ GitHub Pages에서 그대로 동작하며, 진도·오답·즐겨찾기는 각 �
 ```
 index.html          앱 껍데기 (헤더/탭바는 app.js가 렌더) + manifest·PWA meta·SW 등록
 styles.css          모바일 우선 스타일 (44px+ 터치 영역, 최대 760px 컬럼)
-app.js              엔진(정규화·채점·빈칸) + 저장소 + UI (vanilla JS, 의존성 없음) · DATA_VERSION 4
-data/sentences.json 198 Day · 1,056문장 + Day 꿀팁 (scripts/build_sentences.py로 data_v5.json에서 생성)
+app.js              엔진(정규화·채점·빈칸·변형) + 저장소 + UI (vanilla JS, 의존성 없음) · DATA_VERSION 5
+data/sentences.json 198 Day · 1,103장 + Day 꿀팁 (scripts/build_sentences.py → scripts/split_eq_cards.py로 data_v5.json에서 생성)
+                    빈칸(____) 문장 34장에는 현장형 완성 문장 variants 3~4개(총 136개) 포함
 data/scenarios.json 임상 종합 실전 롤플레이 10개 시나리오 (48턴)
-data/day_scenarios.json 미숨영 Day 001~132 롤플레이 132개 시나리오 (854턴 · 원문 문장 그대로)
-audio/en/{no}.mp3   신경망 음성 영어 1,056문장 (edge-tts en-US-AvaMultilingualNeural, rate -4%)
-audio/ko/{no}.mp3   신경망 음성 한국어 뜻 1,056문장 (edge-tts ko-KR-SunHiNeural)
-scripts/gen_audio.py 음성 MP3 생성기 (app.js와 같은 cleanForSpeech/cleanForKoreanSpeech 규칙 · 재개 가능)
+data/day_scenarios.json 미숨영 Day 001~132 롤플레이 132개 시나리오 (854턴 · 모범답안은 sentences.json 1차 카드 문장)
+audio/en/{no}.mp3   신경망 음성 영어 (edge-tts en-US-AvaMultilingualNeural, rate -4%) · 빈칸 변형은 {no}_v{i}.mp3
+audio/ko/{no}.mp3   신경망 음성 한국어 뜻 (edge-tts ko-KR-SunHiNeural) · 빈칸 변형은 {no}_v{i}.mp3
+scripts/gen_audio.py 음성 MP3 생성기 (app.js와 같은 cleanForSpeech/cleanForKoreanSpeech 규칙 · 변형 포함 · 재개 가능)
+scripts/split_eq_cards.py  '=' 문장 카드 분리 스크립트(첫 카드는 원래 no 유지, 뒤 카드는 32b·32c…)
 manifest.webmanifest PWA 매니페스트 (이름·테마색·standalone·아이콘)
 sw.js               서비스 워커 — 앱 셸/데이터는 network-first, 정적 자산은 SWR, audio/*는 런타임 cache-first
 icon-192.png / icon-512.png / apple-touch-icon.png  앱 아이콘 (scripts/make_icons.py로 생성)
@@ -28,42 +30,31 @@ icon-192.png / icon-512.png / apple-touch-icon.png  앱 아이콘 (scripts/make_
 ### PWA (홈 화면에 독립 앱처럼 설치)
 
 안드로이드 크롬·삼성 인터넷에서 주소창 메뉴의 **"앱 설치" / "홈 화면에 추가"**로 설치하면 주소창 없이 standalone 앱처럼 열립니다.
-- `sw.js`의 캐시 이름은 `nursespeak-v7`이며, `index.html`·`app.js`·`styles.css`·`data/*.json`은 **network-first**(온라인이면 항상 최신본, 실패 시에만 캐시)입니다.
-- 음성 MP3(`audio/en|ko/{no}.mp3`)는 install 때 미리 받지 않고, 실제 재생 요청이 온 파일만 `nursespeak-audio-v1` 캐시에 담습니다(cache-first) — 한 번 들은 문장은 오프라인·재재생 시 즉시 나옵니다.
+- `sw.js`의 캐시 이름은 `nursespeak-v9`이며, `index.html`·`app.js`·`styles.css`·`data/*.json`은 **network-first**(온라인이면 항상 최신본, 실패 시에만 캐시)입니다.
+- 음성 MP3(`audio/en|ko/{no}.mp3`, 빈칸 변형 `{no}_v{i}.mp3`)는 install 때 미리 받지 않고, 실제 재생 요청이 온 파일만 `nursespeak-audio-v2` 캐시에 담습니다(cache-first) — 한 번 들은 문장은 오프라인·재재생 시 즉시 나옵니다.
 - 아이콘을 바꾸려면 `python3 scripts/make_icons.py`를 실행하세요.
 
 ### 음성 (신경망 음성 MP3)
 
 기본 음성 엔진은 브라우저 기계음(`speechSynthesis`) 대신 Microsoft Neural TTS(`edge-tts`)로 만든 MP3입니다.
-- 영어: `en-US-AvaMultilingualNeural` (rate `-4%`) · 한국어: `ko-KR-SunHiNeural` · 24kHz 48kbps mono (총 2,112파일 약 52.5MB)
+- 영어: `en-US-AvaMultilingualNeural` (rate `-4%`) · 한국어: `ko-KR-SunHiNeural` · 24kHz 48kbps mono (총 2,478파일 — 기본 1,103장×2 + 빈칸 변형 136개×2, 약 61MB)
 - 텍스트는 `app.js`의 `cleanForSpeech`(밑줄 → blank, `/` 양쪽 다 읽기, `BP 89/57` → `89 over 57`) · `cleanForKoreanSpeech`(밑줄 → 빈칸 + 조사 교정)와 같은 규칙으로 변환해 생성합니다.
 - 브라우저 음성 폴백: ① 설정에서 '브라우저 음성'을 켰을 때 ② 프로필 이름이 바뀐 문장(Gaeun 등) ③ MP3 없음/로드 실패 ④ 단어 탭(IPA 단어 듣기).
-- 드릴은 `no` 기준 MP3를 재생하고, Day별 롤플레이 모범답안은 같은 `no`의 MP3를 재사용하며, 종합 시나리오(48턴)는 브라우저 음성으로 폴백합니다.
+- 드릴은 `no` 기준 MP3를 재생하고(빈칸 문장은 이번 세션에 고른 옵션의 `{no}_v{i}.mp3` 우선), Day별 롤플레이 모범답안은 같은 `no`(또는 `{no}_v{i}`)의 MP3를 재사용하며, 종합 시나리오(48턴)는 브라우저 음성으로 폴백합니다.
 - 문장 데이터를 고친 뒤에는 `python3 scripts/gen_audio.py`로 다시 생성하세요(이미 정상인 파일은 건너뛰어 중단 후 재개 가능, 병렬도 8).
 
 ### 데이터 갱신 방법
 
-`work/100c/data_v5.json`에서 아래 스크립트로 `data/sentences.json`을 다시 만듭니다.
+`work/100c/data_v5.json`에서 `python3 scripts/build_sentences.py`로 원문 `data/sentences.json`을 만든 뒤,
+`python3 scripts/split_eq_cards.py`로 `'='`로 묶인 문장 카드를 분리합니다(이미 분리된 파일이면 건너뜀).
+빈칸 문장의 랜덤 변형(`variants`)은 `data/sentences.json`의 각 아이템(3~4개 완성 문장 `{en, ko}`)과
+`data/day_scenarios.json`의 해당 턴(`{model, modelKr, mission, keywords, passAt}`)에 들어 있습니다.
 (개인 전화번호·이메일 등 민감 정보는 들어가지 않습니다.)
 
 ```bash
-python3 - <<'EOF'
-import json
-src = json.load(open('work/100c/data_v5.json'))
-items = [{
-    "no": x["no"], "part": x["part"], "day": x["day"], "dayTitle": x["day_title"],
-    "final": x["final"], "kr": x["kr"], "note": x.get("note","") or "",
-    "group": x.get("group","") or "", "kw": x.get("kw","") or "",
-    "speaker": x.get("speaker","") or "", "resp": bool(x.get("resp", False)),
-    "respHeader": x.get("resp_header","") or "", "tips": x.get("tips") or [],
-} for x in src['items']]
-days = [{"part": d["part"], "day": d["day"], "title": d["title"],
-         "n": sum(1 for i in items if i["part"]==d["part"] and i["day"]==d["day"]),
-         "tips": d.get("day_tips") or []} for d in src['days']]
-json.dump({"version": 1, "days": days, "items": items},
-          open('nursespeak/data/sentences.json','w',encoding='utf-8'),
-          ensure_ascii=False, separators=(',',':'))
-EOF
+python3 scripts/build_sentences.py    # work/100c/data_v5.json → data/sentences.json
+python3 scripts/split_eq_cards.py     # '=' 카드 분리 (첫 카드는 no 유지, 뒤 카드는 32b·32c…)
+python3 scripts/gen_audio.py          # 오디오: {no}.mp3 + 빈칸 변형 {no}_v{i}.mp3 (정상 파일은 건너뜀)
 ```
 
 ### 시나리오 추가·수정
@@ -97,6 +88,10 @@ EOF
     임상 동의어(`BP`↔`blood pressure`, `HR`↔`heart rate`, `SpO2`↔`oxygen saturation` 등)·`/`·`=` 대안 표현을 유연하게 처리.
 - 기본 TTS 음성(`자동(추천)`)은 듣기 편한 **여성 보이스**를 먼저 고릅니다(Ava·Aria·Jenny·Emma·Samantha·Zira·Google US English / SunHi·Yuna·Sora·Heami·Google 한국의 등).
   흔한 남성 보이스 이름은 감점해 여성 보이스가 없을 때만 사용하고, 설정 탭에서 원하는 음성을 직접 고를 수도 있습니다.
+- **빈칸 랜덤 변형**: `I can't find ____.` 처럼 빈칸이 있는 34문장은 Day 흐름·롤플레이 대사에 맞는 현장형 완성 문장 3~4개(예: `the supply room`, `Tylenol`, `0.5`)를 가지며,
+  드릴 세션·롤플레이 턴이 시작될 때마다 하나를 랜덤으로 고릅니다(이전에 쓴 옵션은 피함, `localStorage`의 `variantLast`).
+  화면 영어·한국어 뜻(+조사)·한국어 음성·MP3(`{no}_v{i}.mp3`)·롤플레이 지시문·핵심 키워드가 모두 그 옵션으로 함께 바뀌고, `이어하기` 저장에도 선택한 옵션이 함께 복원됩니다.
+  드릴 카드에는 `🎲 예시 1/4` 배지로 현재 옵션을 표시합니다.
 - **반복 횟수 자동 조정**: 8단어 이하 1회 · 9~13단어 2회 · 14단어 이상 3회 (마지막 단계 통과 횟수).
   `🔁 반복 1/2` 배지 표시, 언제든 `⏭ 건너뛰기`로 다음 문장으로 이동.
 - 폴백: `✅ 알아요 / 🔁 다시` 스스로 체크, `⌨️ 텍스트로 체크`(입력 채점), 선택적 `⏱ 타이머`.

@@ -2,18 +2,19 @@
 # -*- coding: utf-8 -*-
 """널스픽(NurSpeak) 신경망 음성 MP3 생성기 (edge-tts).
 
-data/sentences.json 1,056문장 → audio/en/{no}.mp3, audio/ko/{no}.mp3
+data/sentences.json 1,056문장(‘=’ 카드 분리 후 1,103장) → audio/en/{no}.mp3, audio/ko/{no}.mp3
++ 빈칸 문장의 랜덤 변형(variants) → audio/en/{no}_v{i}.mp3, audio/ko/{no}_v{i}.mp3
 
 * 텍스트 규칙은 app.js의 cleanForSpeech / cleanForKoreanSpeech와 1:1로 같다.
   (자리표시자 ___ → blank / 빈칸 + 조사 교정, "/" 양쪽 다 읽기, BP 89/57 → 89 over 57)
 * 음성: en-US-AvaMultilingualNeural (rate -4%), ko-KR-SunHiNeural
 * 인코딩: edge-tts 기본 audio-24khz-48kbitrate-mono-mp3
 * 이미 정상 크기(>1000B, MP3 헤더 OK)인 파일은 건너뛰어 중단 후 재개할 수 있다.
-* 같은 텍스트(중복 문장)는 한 번만 합성해 복사한다.
+* 같은 텍스트(중복 문장·중복 변형)는 한 번만 합성해 복사한다.
 
 사용 예:
     python3 scripts/gen_audio.py                      # 전부 생성/재개
-    python3 scripts/gen_audio.py --lang en --only 1,2,3
+    python3 scripts/gen_audio.py --lang en --only 1,2,32b
     python3 scripts/gen_audio.py --concurrency 8 --time-budget 270
 """
 import argparse
@@ -97,24 +98,32 @@ def valid_mp3(path):
 
 
 def build_jobs(items):
-    """(lang, text) -> [no, ...] 그룹 목록."""
+    """(lang, text) -> [file key, ...] 그룹 목록. 키는 '{no}' 또는 빈칸 변형 '{no}_v{i}'."""
     groups = {}
     for it in items:
-        no = it['no']
+        no = str(it['no'])
         en = clean_for_speech(it.get('final', ''))
         ko = clean_for_korean_speech(it.get('kr', ''))
         if en:
             groups.setdefault(('en', en), []).append(no)
         if ko:
             groups.setdefault(('ko', ko), []).append(no)
+        for i, v in enumerate(it.get('variants') or []):
+            key = '%s_v%d' % (no, i)
+            ven = clean_for_speech(v.get('en', ''))
+            vko = clean_for_korean_speech(v.get('ko', ''))
+            if ven:
+                groups.setdefault(('en', ven), []).append(key)
+            if vko:
+                groups.setdefault(('ko', vko), []).append(key)
     return groups
 
 
 async def run(args):
     items = json.load(open(DATA_PATH, encoding='utf-8'))['items']
     if args.only:
-        wanted = {int(x) for x in args.only.split(',') if x.strip()}
-        items = [it for it in items if it['no'] in wanted]
+        wanted = {x.strip() for x in args.only.split(',') if x.strip()}
+        items = [it for it in items if str(it['no']) in wanted]
     langs = ['en', 'ko'] if args.lang == 'both' else [args.lang]
     groups = build_jobs(items)
     groups = {k: v for k, v in groups.items() if k[0] in langs}
@@ -124,8 +133,8 @@ async def run(args):
 
     todo = []
     already = 0
-    for (lang, text), nos in groups.items():
-        targets = [os.path.join(AUDIO_ROOT, lang, f'{no}.mp3') for no in nos]
+    for (lang, text), keys in groups.items():
+        targets = [os.path.join(AUDIO_ROOT, lang, '%s.mp3' % key) for key in keys]
         missing = [p for p in targets if not valid_mp3(p)]
         if not missing:
             already += len(targets)

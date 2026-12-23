@@ -8,7 +8,7 @@
 
 const PASS_RATE = 80;
 const MAX_STAGES = 5; // 단어 수에 따라 2~5단계로 자동 조절 (1~2어:2 · 3~9어:3 · 10~13어:4 · ≥14어:5)
-const DATA_VERSION = 4;
+const DATA_VERSION = 5;
 const STORE_KEY = 'nursespeak_v1';
 
 /* =========================================================================
@@ -666,7 +666,7 @@ function stageTemplateForWords(n) {
   return [0, 20, 45, 70, 100];                              // 5단계 (14단어 이상)
 }
 function stagePlanOf(item) {
-  const words = item ? actualWordCount(item.final) : 0;
+  const words = item ? actualWordCount(item.stageBase || item.final) : 0;
   const pcts = stageTemplateForWords(words);
   return pcts.map((pct, i) => ({
     stage: i + 1, total: pcts.length, pct,
@@ -687,7 +687,7 @@ function repTargetForWords(n) {
 }
 function repTargetOf(item) {
   if (!item) return 1;
-  return repTargetForWords(actualWordCount(item.final));
+  return repTargetForWords(actualWordCount(item.stageBase || item.final));
 }
 function itemComplete(no) {
   const p = store.progress[no];
@@ -962,8 +962,9 @@ const DEFAULT_STORE = () => ({
   settings: { timer: false, rate: 0.95, autoSpeak: true, koGuide: true, voiceEn: '', voiceKo: '', browserVoice: false },
   progress: {},  // no -> {best, attempts, lastMatch, wrong, fav, ts}
   scenario: {},  // id -> {done, reached, ts}
-  lastSession: null, // {key, kind, title, nos, idx, stage, cleared, reps, results, meta, ts}
-  drillProgress: {}  // key(day:P1:002 등) -> 드릴 중간 저장 스냅샷(없으면 빈 객체)
+  lastSession: null, // {key, kind, title, nos, idx, stage, cleared, reps, results, meta, variants, ts}
+  drillProgress: {},  // key(day:P1:002 등) -> 드릴 중간 저장 스냅샷(없으면 빈 객체)
+  variantLast: {}    // 빈칸 변형(no -> 마지막으로 쓴 옵션 idx) — 연속으로 같은 옵션이 나오지 않게
 });
 
 let store = loadStore();
@@ -1015,6 +1016,7 @@ function loadStore() {
     base.scenario = (obj.scenario && typeof obj.scenario === 'object') ? obj.scenario : {};
     base.lastSession = (obj.lastSession && typeof obj.lastSession === 'object') ? obj.lastSession : null;
     base.drillProgress = (obj.drillProgress && typeof obj.drillProgress === 'object' && !Array.isArray(obj.drillProgress)) ? obj.drillProgress : {};
+    base.variantLast = (obj.variantLast && typeof obj.variantLast === 'object' && !Array.isArray(obj.variantLast)) ? obj.variantLast : {};
     return base;
   } catch (e) { return base; }
 }
@@ -1031,6 +1033,66 @@ function pEnsure(no) {
   if (!store.progress[no]) store.progress[no] = { best: 0, attempts: 0, lastMatch: 0, wrong: false, fav: false, ts: 0 };
   return store.progress[no];
 }
+
+/* ---------- 빈칸 슬롯 랜덤 변형(variants) ----------
+   final/kr 에 빈칸(____)이 있는 문장은 sentences.json 의 variants(3~4개 완성 문장) 중
+   하나를 세션·턴마다 랜덤으로 골라 화면·한글 뜻·음성(MP3 {no}_v{i})·채점에 함께 쓴다. */
+function itemHasVariants(it) {
+  return !!(it && Array.isArray(it.variants) && it.variants.length);
+}
+function variantLastFor(key) {
+  const m = store.variantLast;
+  if (!m || typeof m !== 'object') return -1;
+  const v = m[String(key)];
+  return (typeof v === 'number' && isFinite(v)) ? v : -1;
+}
+function pickVariantIndex(key, count) {
+  if (!count || count < 1) return 0;
+  if (count === 1) return 0;
+  let idx = Math.floor(Math.random() * count);
+  const last = variantLastFor(key);
+  if (idx === last) idx = (idx + 1 + Math.floor(Math.random() * (count - 1))) % count;
+  return idx;
+}
+function rememberVariant(key, idx) {
+  if (!store.variantLast || typeof store.variantLast !== 'object' || Array.isArray(store.variantLast)) store.variantLast = {};
+  store.variantLast[String(key)] = idx;
+  saveStore();
+}
+/* 완성 문장 변형을 적용한 사본. stageBase 는 단계 수·반복 수를 원문 템플릿 기준으로 고정하기 위함 */
+function applyVariant(it, vi) {
+  if (!it) return it;
+  const vs = itemHasVariants(it) ? it.variants : null;
+  if (!vs) return it;
+  const i = Math.max(0, Math.min(vi | 0, vs.length - 1));
+  const v = vs[i] || {};
+  const out = Object.assign({}, it);
+  out.stageBase = it.final;
+  if (v.en) out.final = v.en;
+  if (v.ko) out.kr = v.ko;
+  out.variantIdx = i;
+  out.variantCount = vs.length;
+  return out;
+}
+/* 목록·검색 미리보기처럼 세션 밖에서 보여 줄 대표 문장(빈칸 없이 완성된 1번 옵션) */
+function displayItem(it) { return itemHasVariants(it) ? applyVariant(it, 0) : it; }
+function drillVariantIndex(d, no) {
+  if (!d || !d.variants || typeof d.variants !== 'object') return 0;
+  const v = d.variants[String(no)];
+  return (typeof v === 'number' && v >= 0) ? v : 0;
+}
+function newDrillVariants(nos) {
+  const map = {};
+  (nos || []).forEach(no => {
+    const it = byNo.get(no);
+    if (!itemHasVariants(it)) return;
+    const idx = pickVariantIndex(no, it.variants.length);
+    map[String(no)] = idx;
+    rememberVariant(no, idx);
+  });
+  return map;
+}
+
 function recordAttempt(no, stage, passed, ratio, mode, opts) {
   const p = pEnsure(no);
   opts = opts || {};
@@ -1274,7 +1336,8 @@ const mp3State = { playing: false, lang: '', no: 0 };
 function mp3Available() {
   return typeof Audio !== 'undefined' && !store.settings.browserVoice;
 }
-function mp3Url(lang, no) {
+function mp3Url(lang, no, variant) {
+  if (variant != null && variant !== '') return `audio/${lang}/${no}_v${variant}.mp3`;
   return `audio/${lang}/${no}.mp3`;
 }
 function getMp3Audio() {
@@ -1327,7 +1390,7 @@ function playMp3(lang, no, opts) {
     if (opts.onended) opts.onended();
   };
   try {
-    a.src = mp3Url(lang, no);
+    a.src = mp3Url(lang, no, opts.variant);
     a.defaultPlaybackRate = opts.rate || 1;
     a.playbackRate = opts.rate || 1;
   } catch (e) { fail('src'); return true; }
@@ -1350,7 +1413,9 @@ function playMp3(lang, no, opts) {
 /* 영어 문장 듣기 — 신경망 음성 MP3 우선, 안 되면 기존 브라우저 TTS */
 function speakEnglishItem(it) {
   if (!it) return;
+  const vi = (it.variantIdx != null) ? it.variantIdx : null;
   if (it.no && mp3NameOk(it.final, it.kr) && playMp3('en', it.no, {
+    variant: vi,
     rate: store.settings.rate || 1,
     fallback: () => { speak(cleanForSpeech(applyName(it.final))); }
   })) return;
@@ -1371,11 +1436,13 @@ function audioNoForText(rawText) {
   return audioNoByText.get(k) || 0;
 }
 /* 영어 텍스트(롤플레이 NPC·모범답안 등) 듣기 — sentences.json과 같은 문장이면 MP3 재사용 */
-function speakEnglishText(rawText, explicitNo) {
+function speakEnglishText(rawText, explicitNo, opts) {
   const text = String(rawText || '');
+  const variant = (opts && opts.variant != null) ? opts.variant : null;
   const nameOk = mp3NameOk(text, text);
   const no = explicitNo || (nameOk ? audioNoForText(text) : 0);
   if (no && nameOk && playMp3('en', no, {
+    variant,
     rate: store.settings.rate || 1,
     fallback: () => { speak(cleanForSpeech(applyName(text))); }
   })) return;
@@ -1428,6 +1495,7 @@ function speakKoreanGuideAndQueueMic(text, no, item) {
     try { window.speechSynthesis.speak(u); } catch (e) {}
   };
   if (hasMp3 && playMp3('ko', no, {
+    variant: (item && item.variantIdx != null) ? item.variantIdx : null,
     rate: store.settings.rate || 1,
     onended: () => {
       if (token !== koGuideToken) return;
@@ -1489,20 +1557,57 @@ function makeDrill(title, nos, meta) {
     grade: null, transcript: '', textMode: false, textDraft: '',
     cleared: { 1: false, 2: false, 3: false, 4: false, 5: false },
     nonce: 0, done: false, results: [], kind: 'day', reps: 0,
-    dayTipsOpen: true, dayTipsKey: ''
+    dayTipsOpen: true, dayTipsKey: '',
+    variants: {}   // 빈칸 문장 no -> 이번 세션에 고른 완성 문장 옵션 idx
   }, meta || {});
 }
 function makeRoleplay(id) {
   return {
     id, turnIdx: 0, showKr: false, showHint: false, showModel: false,
     grade: null, transcript: '', textMode: false, textDraft: '',
-    log: [], logOpen: false, done: false
+    log: [], logOpen: false, done: false,
+    variants: {}   // 빈칸 턴 turnIdx -> 이번 세션에 고른 옵션 idx
   };
 }
 function drillItem() {
   const d = state.drill;
   if (!d) return null;
-  return byNo.get(d.nos[d.idx]) || null;
+  const no = d.nos[d.idx];
+  const base = byNo.get(no) || null;
+  if (!base) return null;
+  return applyVariant(base, drillVariantIndex(d, no));
+}
+/* 빈칸 문장이 있는 롤플레이 턴: 이번 세션에서 쓸 옵션 idx 를 한 번만 뽑아 고정 */
+function rpTurnVariantIndex(r, scn, turnIdx) {
+  const t = (scn && scn.turns) ? scn.turns[turnIdx] : null;
+  if (!t || !Array.isArray(t.variants) || !t.variants.length) return null;
+  if (!r.variants || typeof r.variants !== 'object') r.variants = {};
+  const k = String(turnIdx);
+  let vi = r.variants[k];
+  if (typeof vi !== 'number' || vi < 0 || vi >= t.variants.length) {
+    const key = (t.no != null) ? t.no : ('rp:' + scn.id + ':' + turnIdx);
+    vi = pickVariantIndex(key, t.variants.length);
+    r.variants[k] = vi;
+    rememberVariant(key, vi);
+  }
+  return vi;
+}
+/* 현재 턴을 빈칸 변형(완성 문장·한국어 뜻·미션·키워드)으로 해석한 유효 턴 */
+function rpTurn(scn, r) {
+  const t = (scn && scn.turns) ? scn.turns[r.turnIdx] : null;
+  if (!t) return t;
+  const vi = rpTurnVariantIndex(r, scn, r.turnIdx);
+  if (vi == null) return t;
+  const v = t.variants[vi] || {};
+  const out = Object.assign({}, t);
+  if (v.model) out.model = v.model;
+  if (v.modelKr) out.modelKr = v.modelKr;
+  if (v.mission) out.mission = v.mission;
+  if (Array.isArray(v.keywords)) out.keywords = v.keywords;
+  if (typeof v.passAt === 'number') out.passAt = v.passAt;
+  out.variantIdx = vi;
+  out.variantCount = t.variants.length;
+  return out;
 }
 function activeSess() {
   if (state.tab === 'drill' && state.drill && !state.drill.done) return { kind: 'drill', s: state.drill };
@@ -1560,6 +1665,7 @@ function saveSessionPos(clear) {
     key, kind: d.kind || 'day', title: d.title, nos: d.nos.slice(),
     idx: d.idx | 0, stage: d.stage | 0 || 1, cleared: sanitizeCleared(d.cleared),
     reps: d.reps | 0, results: Array.isArray(d.results) ? d.results.slice(-200) : [],
+    variants: (d.variants && typeof d.variants === 'object') ? Object.assign({}, d.variants) : {},
     meta, ts: Date.now()
   };
   store.lastSession = snap;
@@ -1618,6 +1724,21 @@ function buildDrillFromSaved(saved, opts) {
   }
   nd.key = opts.key || saved.key || drillKeyFor(nd);
   nd.idx = Math.max(0, Math.min(idx, nos.length - 1));
+  // 이어하기: 선택했던 빈칸 변형 옵션도 함께 복원(글자·음성·채점이 어긋나지 않게)
+  const savedVar = (saved.variants && typeof saved.variants === 'object') ? saved.variants : {};
+  nd.variants = {};
+  nd.nos.forEach(no => {
+    const base = byNo.get(no);
+    if (!itemHasVariants(base)) return;
+    const sv = savedVar[String(no)];
+    if (typeof sv === 'number' && sv >= 0 && sv < base.variants.length) {
+      nd.variants[String(no)] = sv;
+    } else {
+      const vi = pickVariantIndex(no, base.variants.length);
+      nd.variants[String(no)] = vi;
+      rememberVariant(no, vi);
+    }
+  });
   const item = byNo.get(nd.nos[nd.idx]);
   const maxStage = item ? stagePlanOf(item).length : 5;
   if (dropped) {
@@ -1642,7 +1763,7 @@ function filteredSearchItems() {
   if (!q) return [];
   return DATA.items.filter(it => {
     if (state.partFilter && it.part !== state.partFilter) return false;
-    const hay = `${it.final} ${it.kr} ${it.note} ${it.group} ${it.dayTitle}`.toLowerCase();
+    const hay = `${it.final} ${it.kr} ${it.note} ${it.group} ${it.dayTitle} ${itemHasVariants(it) ? it.variants.map(v => (v.en || '') + ' ' + (v.ko || '')).join(' ') : ''}`.toLowerCase();
     return hay.indexOf(q) >= 0;
   });
 }
@@ -1677,7 +1798,7 @@ function buildTopicIndex() {
   for (const cf of compiled) {
     const set = new Set();
     for (const it of DATA.items) {
-      const hay = `${it.dayTitle || ''} || ${it.kw || ''} || ${it.note || ''} || ${it.group || ''} || ${it.speaker || ''} || ${it.final || ''} || ${it.kr || ''}`;
+      const hay = `${it.dayTitle || ''} || ${it.kw || ''} || ${it.note || ''} || ${it.group || ''} || ${it.speaker || ''} || ${it.final || ''} || ${it.kr || ''}|| ${itemHasVariants(it) ? it.variants.map(v => (v.en || '') + ' ' + (v.ko || '')).join(' ') : ''}`;
       if (cf.tests.some(fn => fn(hay))) set.add(it.no);
     }
     topicIndex.set(cf.id, set);
@@ -1722,6 +1843,7 @@ function scenarioHay(s) {
   (s.topics || []).forEach(t => parts.push(rpTopicLabel(t)));
   (s.turns || []).forEach(t => {
     parts.push(t.model || '', t.modelKr || '', t.mission || '', (t.npc && t.npc.en) || '', (t.npc && t.npc.kr) || '');
+    (t.variants || []).forEach(v => parts.push(v.model || '', v.modelKr || '', v.mission || ''));
   });
   s._hay = parts.join(' ').toLowerCase();
   return s._hay;
@@ -2056,7 +2178,7 @@ function countdownSecondsForActive() {
     if (it) textForCount = applyName(it.final);
   } else if (a && a.kind === 'roleplay') {
     const scn = scnMap.get(a.s.id);
-    if (scn) textForCount = scn.turns[a.s.turnIdx].model;
+    if (scn) textForCount = rpTurn(scn, a.s).model;
   }
   const words = normalizeTokens(textForCount).length;
   return Math.max(6, Math.min(30, Math.ceil(words * 1.05)));
@@ -2103,7 +2225,7 @@ function gradeActive(spokenText, mode) {
   if (!text) return;
   if (a.kind === 'drill') {
     const no = s.nos[s.idx];
-    const item = byNo.get(no);
+    const item = drillItem();
     if (!item) return;
     const g = gradeDrill(applyName(item.final), text);
     g.mode = mode; g.spokenText = text;
@@ -2116,7 +2238,7 @@ function gradeActive(spokenText, mode) {
   } else {
     const scn = scnMap.get(s.id);
     if (!scn) return;
-    const t = scn.turns[s.turnIdx];
+    const t = rpTurn(scn, s);
     const kw = matchKeywordGroups(text, t.keywords, t.passAt);
     let g = Object.assign({ mode, spokenText: text, via: 'keywords' }, kw);
     if (!kw.pass && scn.kind === 'day' && t.model) {
@@ -2147,7 +2269,7 @@ function selfCheck(pass) {
   state.micNotice = ''; state.liveTranscript = '';
   if (a.kind === 'drill') {
     const no = s.nos[s.idx];
-    const item = byNo.get(no);
+    const item = drillItem();
     if (!item) return;
     if (pass) {
       const g = { ratio: 100, exactRatio: 1, pass: true, mode: 'self', spokenText: '', alt: applyName(item.final), parsed: parseDisplay(applyName(getAlternatives(item.final)[0] || item.final)), align: null, extra: [], matchedReq: 0, reqCount: 0 };
@@ -2162,7 +2284,7 @@ function selfCheck(pass) {
   } else {
     const scn = scnMap.get(s.id);
     if (!scn) return;
-    const t = scn.turns[s.turnIdx];
+    const t = rpTurn(scn, s);
     if (pass) {
       s.grade = { matched: t.keywords.map(() => true), matchedCount: t.keywords.length, total: t.keywords.length, ratio: 1, need: 1, pass: true, mode: 'self', spokenText: '' };
       markScenarioTurn(scn, s.turnIdx);
@@ -2240,6 +2362,7 @@ function drillRestart() {
   if (store.lastSession && store.lastSession.key === d.key) store.lastSession = null;
   d.idx = 0; d.stage = 1; d.cleared = sanitizeCleared(null); d.reps = 0; d.results = [];
   d.grade = null; d.transcript = ''; d.textMode = false; d.textDraft = ''; d.revealed = false; d.hint = false; d.nonce++;
+  d.variants = newDrillVariants(d.nos);   // 처음부터 다시 시작하면 빈칸 예시도 새로 뽑는다
   saveStore();
   saveSessionPos();
   render();
@@ -2253,6 +2376,7 @@ function startDrill(title, nos, meta) {
   state.sheet = null;
   state.tab = 'drill';
   state.drill = makeDrill(title, nos.slice(), meta || {});
+  state.drill.variants = newDrillVariants(state.drill.nos);   // 세션 시작 때 빈칸 문장마다 랜덤 옵션 선택
   state.drill.key = drillKeyFor(state.drill);
   state.autoKey = '';
   state.autoKoKey = '';
@@ -2441,10 +2565,10 @@ function renderHomeDynamic() {
       <button class="btn primary big" data-action="start-search">▶ 이 문장들로 드릴 시작</button>
     </div>
     <ul class="search-list">
-      ${preview.map(it => `
+      ${preview.map(it => { const dit = displayItem(it); return `
       <li class="search-item">
-        <div class="si-en" lang="en">${highlight(applyName(it.final), q)}</div>
-        <div class="si-kr">${highlight(applyName(it.kr), q)}</div>
+        <div class="si-en" lang="en">${highlight(applyName(dit.final), q)}</div>
+        <div class="si-kr">${highlight(applyName(dit.kr), q)}</div>
         <div class="si-meta">
           <span class="chip part${it.part}">${partName(it.part)}</span>
           <span class="chip">${fmtDay(it.part, it.day)}</span>
@@ -2452,7 +2576,7 @@ function renderHomeDynamic() {
           ${store.progress[it.no] && store.progress[it.no].wrong ? '<span class="chip bad">🔁 약점</span>' : ''}
           ${itemComplete(it.no) ? '<span class="chip ok">✓ 완료</span>' : ''}
         </div>
-      </li>`).join('')}
+      </li>`; }).join('')}
     </ul>
     ${items.length > preview.length ? `<div class="empty">…외 ${items.length - preview.length}문장</div>` : ''}`;
   }
@@ -2471,10 +2595,10 @@ function renderHomeDynamic() {
       <div class="tp-desc">Day 제목·주제 배지·상황 메모·문장 속 키워드로 자동으로 모은 문장이에요. 복습할 때 바로 드릴을 시작해 보세요.</div>
       ${items.length ? `<button class="btn primary big" data-action="start-topic" data-topic="${esc(topic.id)}">▶ 이 주제로 드릴 시작 (${items.length}문장)</button>` : `<div class="muted" style="font-size:13px">이 파트에는 해당 주제 문장이 없어요. 위에서 ‘전체’를 눌러 보세요.</div>`}
     </div>
-    ${preview.length ? `<ul class="search-list">${preview.map(it => `
+    ${preview.length ? `<ul class="search-list">${preview.map(it => { const dit = displayItem(it); return `
       <li class="search-item">
-        <div class="si-en" lang="en">${esc(applyName(it.final))}</div>
-        <div class="si-kr">${esc(applyName(it.kr))}</div>
+        <div class="si-en" lang="en">${esc(applyName(dit.final))}</div>
+        <div class="si-kr">${esc(applyName(dit.kr))}</div>
         <div class="si-meta">
           <span class="chip part${it.part}">${partName(it.part)}</span>
           <span class="chip">${fmtDay(it.part, it.day)}</span>
@@ -2482,7 +2606,7 @@ function renderHomeDynamic() {
           ${store.progress[it.no] && store.progress[it.no].wrong ? '<span class="chip bad">🔁 약점</span>' : ''}
           ${itemComplete(it.no) ? '<span class="chip ok">✓ 완료</span>' : ''}
         </div>
-      </li>`).join('')}</ul>${items.length > preview.length ? `<div class="empty">…외 ${items.length - preview.length}문장</div>` : ''}` : ''}
+      </li>`; }).join('')}</ul>${items.length > preview.length ? `<div class="empty">…외 ${items.length - preview.length}문장</div>` : ''}` : ''}
     <div class="empty" style="padding:14px 0 4px"><button class="btn ghost" data-action="pick-topic" data-topic="${esc(topic.id)}">← Day 목록 보기</button></div>`;
   }
   return `
@@ -2540,6 +2664,7 @@ function drillMetaChips(item, tipInfo) {
   bits.push(`<button class="chip-btn ${isWrong ? 'on' : ''}" data-action="toggle-wrong" aria-label="약점 표시">🔁</button>`);
   if (tipInfo && tipInfo.hasDayTips) bits.push(`<button class="chip-btn amber" data-action="open-sheet" data-sheet="daytips">💡 Day 꿀팁</button>`);
   if (showTips) bits.push(`<button class="chip-btn amber" data-action="open-sheet" data-sheet="tips">💡 표현 팁</button>`);
+  if (item.variantCount) bits.push(`<span class="chip" title="이번 세션에 랜덤으로 고른 빈칸 예시">🎲 예시 ${item.variantIdx + 1}/${item.variantCount}</span>`);
   if (item.resp) bits.push(`<button class="chip-btn green" data-action="open-sheet" data-sheet="resp">👂 상대 대답</button>`);
   if (item.speaker) bits.push(`<span class="chip brand">🗣 ${esc(item.speaker)}</span>`);
   if (item.note || item.group || item.kw) bits.push(`<button class="chip-btn" data-action="open-sheet" data-sheet="context">📋 상황 메모</button>`);
@@ -2664,7 +2789,7 @@ function renderSentenceCard(item) {
   const reps = Math.min(d.reps || 0, target);
   const repDone = reps >= target;
   const repNow = repDone ? target : reps + 1;
-  const wc = actualWordCount(item.final);
+  const wc = actualWordCount(item.stageBase || item.final);
   const repTitle = `${wc}단어 문장 · 목표 반복 ${target}회 (8단어 이하 1회 · 9~13단어 2회 · 14단어 이상 3회)`;
   const plan = stagePlanOf(item);
   const totalStages = plan.length;
@@ -2879,7 +3004,8 @@ function renderDrillSummary() {
   if (review.length) {
     h += `<div class="section-title" style="margin-bottom:2px"><h2 style="font-size:14.5px">다시 볼 문장 ${review.length}개</h2></div>
     <div class="review-list">${review.slice(0, 8).map(no => {
-      const it = byNo.get(no); if (!it) return '';
+      const baseIt = byNo.get(no); if (!baseIt) return '';
+      const it = applyVariant(baseIt, drillVariantIndex(d, no));
       const p = store.progress[no];
       const tag = p && p.wrong ? '🔁 약점' : (p && p.best ? `${p.best}단계까지` : '미완료');
       return `<div class="rl-item"><span class="rl-tag">${tag}</span><div class="rl-en" lang="en">${esc(applyName(it.final))}</div><div class="rl-kr">${esc(applyName(it.kr))}</div></div>`;
@@ -3025,7 +3151,7 @@ function renderRoleplay() {
       </div>
     </div>`;
   }
-  const t = scn.turns[r.turnIdx];
+  const t = rpTurn(scn, r);
   const npcEn = applyName(t.npc.en);
   const npcKr = applyName(t.npc.kr);
   const modelEn = applyName(t.model);
@@ -3671,9 +3797,9 @@ function onClick(e) {
     case 'rp-speak-model': {
       if (!r) break;
       const scn = scnMap.get(r.id);
-      const t = scn.turns[r.turnIdx];
+      const t = rpTurn(scn, r);
       cancelKoGuide();
-      speakEnglishText(t.model, t.no || 0);
+      speakEnglishText(t.model, t.no || 0, { variant: (t.variantIdx != null) ? t.variantIdx : null });
       break;
     }
     case 'rp-toggle-mic': toggleMic(); break;
