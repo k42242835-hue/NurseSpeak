@@ -8,10 +8,11 @@
  *   실제 재생 요청이 온 파일만 별도 캐시에 담아(cache-first) 한 번 들은 문장은
  *   오프라인·재재생 시 즉시 나오게 한다.
  */
-const CACHE_NAME = 'nursespeak-v9';
-// v2: '=' 분리 문장의 MP3가 같은 경로({no}.mp3)로 바뀌고 빈칸 변형({no}_v{i}.mp3)이 추가되어
-//     cache-first 오디오 캐시(v1)에 남은 옛 음성이 재생되지 않도록 캐시를 새로 시작한다.
-const AUDIO_CACHE = 'nursespeak-audio-v2';
+const CACHE_NAME = 'nursespeak-v10';
+// v3: 1차 배포(v9) 직후 빈칸 변형 옵션 문맥 보정으로 일부 {no}_v{i}.mp3 내용이 같은 경로로 바뀌어,
+//     그 사이에 캐시된 옛 변형 음성이 재생되지 않도록 오디오 캐시를 새로 시작한다.
+//     ('=' 분리로 바뀐 41장의 {no}.mp3 도 같음)
+const AUDIO_CACHE = 'nursespeak-audio-v3';
 
 // scope 기준 상대 경로. 배포 위치가 바뀌어도 동작하도록 상대 경로로 관리한다.
 const CORE_FILES = [

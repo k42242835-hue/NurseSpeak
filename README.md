@@ -30,8 +30,8 @@ icon-192.png / icon-512.png / apple-touch-icon.png  앱 아이콘 (scripts/make_
 ### PWA (홈 화면에 독립 앱처럼 설치)
 
 안드로이드 크롬·삼성 인터넷에서 주소창 메뉴의 **"앱 설치" / "홈 화면에 추가"**로 설치하면 주소창 없이 standalone 앱처럼 열립니다.
-- `sw.js`의 캐시 이름은 `nursespeak-v9`이며, `index.html`·`app.js`·`styles.css`·`data/*.json`은 **network-first**(온라인이면 항상 최신본, 실패 시에만 캐시)입니다.
-- 음성 MP3(`audio/en|ko/{no}.mp3`, 빈칸 변형 `{no}_v{i}.mp3`)는 install 때 미리 받지 않고, 실제 재생 요청이 온 파일만 `nursespeak-audio-v2` 캐시에 담습니다(cache-first) — 한 번 들은 문장은 오프라인·재재생 시 즉시 나옵니다.
+- `sw.js`의 캐시 이름은 `nursespeak-v10`이며, `index.html`·`app.js`·`styles.css`·`data/*.json`은 **network-first**(온라인이면 항상 최신본, 실패 시에만 캐시)입니다.
+- 음성 MP3(`audio/en|ko/{no}.mp3`, 빈칸 변형 `{no}_v{i}.mp3`)는 install 때 미리 받지 않고, 실제 재생 요청이 온 파일만 `nursespeak-audio-v3` 캐시에 담습니다(cache-first) — 한 번 들은 문장은 오프라인·재재생 시 즉시 나옵니다.
 - 아이콘을 바꾸려면 `python3 scripts/make_icons.py`를 실행하세요.
 
 ### 음성 (신경망 음성 MP3)
