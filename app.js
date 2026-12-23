@@ -728,6 +728,12 @@ function repTargetOf(item) {
   if (!item) return 1;
   return repTargetForWords(actualWordCount(item.stageBase || item.final));
 }
+/* 반복 모드(설정)까지 반영한 실제 목표 반복 횟수 — 반복 모드 OFF면 마지막 단계도 1회 통과면 완료 */
+function repTargetActive(item) {
+  if (!item) return 1;
+  const base = repTargetOf(item);
+  return (store && store.settings && store.settings.repeatMode === false) ? 1 : base;
+}
 function itemComplete(no) {
   const p = store.progress[no];
   if (!p) return false;
@@ -998,7 +1004,7 @@ const DEFAULT_STORE = () => ({
   profile: 'Seongje', // Seongje | Gaeun | custom
   customName: '',
   theme: 'auto', // auto | light | dark
-  settings: { timer: false, rate: 0.95, autoSpeak: true, koGuide: true, voiceEn: '', voiceKo: '', browserVoice: false },
+  settings: { timer: false, rate: 0.95, autoSpeak: true, koGuide: true, voiceEn: '', voiceKo: '', browserVoice: false, repeatMode: true },
   progress: {},  // no -> {best, attempts, lastMatch, wrong, fav, ts}
   scenario: {},  // id -> {done, reached, ts}
   lastSession: null, // {key, kind, title, nos, idx, stage, cleared, reps, results, meta, variants, ts}
@@ -1157,7 +1163,7 @@ function registerDrillAttempt(no, stage, passed, ratio, mode) {
   const d = state.drill;
   const item = byNo.get(no);
   const finalStage = item ? stagePlanOf(item).length : 2;
-  const target = repTargetOf(item);
+  const target = repTargetActive(item);
   let complete = false;
   if (passed) {
     if (stage === finalStage) {
@@ -1791,7 +1797,7 @@ function resumeInfo(ls) {
   const item = byNo.get(nos[idx]);
   const maxStage = item ? stagePlanOf(item).length : 5;
   const stage = Math.max(1, Math.min((ls.stage | 0) || 1, maxStage));
-  const target = item ? repTargetOf(item) : 1;
+  const target = item ? repTargetActive(item) : 1;
   const reps = Math.max(0, Math.min((ls.reps | 0) || 0, target));
   return { idx, total: nos.length, stage, reps, target, title: ls.title || '' };
 }
@@ -1853,7 +1859,7 @@ function buildDrillFromSaved(saved, opts) {
   } else {
     nd.stage = Math.max(1, Math.min((saved.stage | 0) || 1, maxStage));
     nd.cleared = sanitizeCleared(saved.cleared);
-    nd.reps = Math.max(0, Math.min((saved.reps | 0) || 0, item ? repTargetOf(item) : 0));
+    nd.reps = Math.max(0, Math.min((saved.reps | 0) || 0, item ? repTargetActive(item) : 0));
     nd.results = Array.isArray(saved.results) ? saved.results.filter(r => r && typeof r === 'object').slice(-200) : [];
   }
   return nd;
@@ -2373,6 +2379,7 @@ function selfCheck(pass) {
   const s = a.s;
   cancelKoGuide();
   stopListeningAndTimer();
+  state.sheet = null;
   if (typeof window !== 'undefined' && window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
   state.micNotice = ''; state.liveTranscript = '';
   if (a.kind === 'drill') {
@@ -2456,6 +2463,24 @@ function drillNextSentence() {
     render();
     window.scrollTo(0, 0);
   }
+}
+
+function drillPrevSentence() {
+  // 이전 문장으로 돌아가기 — 그 문장은 1단계부터 새로 시작한다
+  const d = state.drill;
+  if (!d || d.idx <= 0) return;
+  cancelKoGuide();
+  stopListeningAndTimer();
+  if (typeof window !== 'undefined' && window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+  state.micNotice = ''; state.liveTranscript = '';
+  state.sheet = null;
+  d.idx--; d.stage = 1; d.grade = null; d.hint = false; d.revealed = false;
+  d.transcript = ''; d.textMode = false; d.textDraft = ''; d.nonce++;
+  d.cleared = { 1: false, 2: false, 3: false, 4: false, 5: false };
+  d.reps = 0;
+  saveSessionPos();
+  render();
+  window.scrollTo(0, 0);
 }
 
 function drillRestart() {
@@ -2755,7 +2780,7 @@ function updateHomeDynamic() {
 function isRepComplete(item) {
   const d = state.drill;
   if (!d) return false;
-  return (d.reps || 0) >= repTargetOf(item);
+  return (d.reps || 0) >= repTargetActive(item);
 }
 
 /* 현재 문장 부가 정보 — 기본은 한 줄 칩 스트립, 자세한 내용은 바텀시트로 연다 */
@@ -2781,11 +2806,90 @@ function drillMetaChips(item, tipInfo) {
 }
 
 /* 바텀시트 — Day 꿀팁 · 표현 팁 · 상대 대답 · 상황 메모 · 롤플레이 설정 */
+/* ☰ 드릴 도구 메뉴 — 화면에서 접은 모든 기능을 한 탭으로 연다 */
+function renderDrillMenu(it) {
+  const d = state.drill;
+  if (!d || !it) return '';
+  const st = d.stage;
+  const plan = stagePlanOf(it);
+  const total = plan.length;
+  const isWrong = !!(store.progress[it.no] && store.progress[it.no].wrong);
+  const dayRec = dayMap.get(it.part + '-' + it.day);
+  const dayTips = (dayRec && dayRec.tips) || [];
+  const tips = it.tips || [];
+  const canTips = tips.length && (st < total || d.revealed || d.grade);
+  const rate = store.settings.rate;
+  const sw = (on) => `<span class="switch ${on ? 'on' : ''}" aria-hidden="true"></span>`;
+  const swRow = (action, on, label, sub) => `<button class="mn-row" role="switch" aria-checked="${on ? 'true' : 'false'}" data-action="${action}"><span class="mn-row-t">${label}${sub ? `<small>${sub}</small>` : ''}</span>${sw(on)}</button>`;
+  let h = '<div class="mn">';
+
+  h += `<div class="mn-sec">
+    <div class="mn-h">단계 <small>탭해서 바로 이동해요</small></div>
+    <div class="mn-stages" style="grid-template-columns:repeat(${total},1fr)">
+      ${plan.map(p => `<button class="mn-stage ${st === p.stage ? 'on' : ''} ${d.cleared[p.stage] ? 'cleared' : ''}" data-action="set-stage" data-stage="${p.stage}" aria-label="${p.stage}/${total}단계 · ${esc(stageInfo(p.stage, plan).short)}"><b>${d.cleared[p.stage] ? '✓' : p.stage}</b><span>${esc(stageInfo(p.stage, plan).short)}</span></button>`).join('')}
+    </div>
+  </div>`;
+
+  h += '<div class="mn-sec"><div class="mn-h">이 문장</div><div class="mn-grid">';
+  if (tips.length) {
+    h += canTips
+      ? `<button class="mn-tile" data-action="open-sheet" data-sheet="tips">💡 표현 팁</button>`
+      : `<button class="mn-tile off" disabled>💡 표현 팁<small>정답을 본 뒤에 열려요</small></button>`;
+  }
+  if (dayTips.length) h += `<button class="mn-tile" data-action="open-sheet" data-sheet="daytips">💡 Day 꿀팁</button>`;
+  if (it.resp) h += `<button class="mn-tile" data-action="open-sheet" data-sheet="resp">👂 상대 대답</button>`;
+  if (it.note || it.group || it.kw) h += `<button class="mn-tile" data-action="open-sheet" data-sheet="context">📋 상황 메모</button>`;
+  h += `<button class="mn-tile ${isWrong ? 'on' : ''}" data-action="toggle-wrong">🔁 ${isWrong ? '약점 표시됨' : '약점 표시'}</button>`;
+  h += '</div>';
+  if (it.variantCount) {
+    h += `<div class="mn-var">
+      <div class="mn-var-h">🎲 예시 바꾸기 <small>지금 ${it.variantIdx + 1}/${it.variantCount} · 빈칸 위치가 다른 같은 뜻 문장</small></div>
+      <div class="mn-var-row">${Array.from({ length: it.variantCount }, (_, i) => `<button class="mn-vi ${it.variantIdx === i ? 'on' : ''}" data-action="set-variant" data-vi="${i}" aria-pressed="${it.variantIdx === i}" aria-label="예시 ${i + 1}/${it.variantCount}">${i + 1}</button>`).join('')}</div>
+    </div>`;
+  }
+  h += '</div>';
+
+  h += `<div class="mn-sec">
+    <div class="mn-h">연습 도구</div>
+    <div class="mn-2col">
+      <button class="mn-tile ${d.textMode ? 'on' : ''}" data-action="toggle-text">⌨️ 텍스트로 체크</button>
+      <button class="mn-tile" data-action="speak-english-hint">🔊 영어로 듣기</button>
+      <button class="mn-tile ok" data-action="self-pass">✅ 알아요</button>
+      <button class="mn-tile" data-action="self-fail">🔁 다시</button>
+    </div>
+    ${swRow('toggle-repeat', store.settings.repeatMode !== false, '🔁 반복 모드', '마지막 단계에서 목표 횟수만큼 반복해요 (8단어 이하 1회 · 9~13단어 2회 · 14단어 이상 3회)')}
+  </div>`;
+
+  h += `<div class="mn-sec">
+    <div class="mn-h">설정</div>
+    ${swRow('toggle-theme', isDark(), isDark() ? '🌙 다크 모드' : '☀️ 라이트 모드', `탭해서 ${isDark() ? '라이트' : '다크'} 모드로 전환`)}
+    <div class="mn-row mn-row-static"><span class="mn-row-t">🐢 듣기 속도</span><div class="rate-seg mn-rate" role="group" aria-label="듣기 속도">${[0.8, 1, 1.2].map(r => `<button class="${rateIsOn(r, rate) ? 'on' : ''}" data-action="set-rate" data-rate="${r}">${r === 1 ? '1x' : r + 'x'}</button>`).join('')}</div></div>
+    ${swRow('toggle-koguide', !!store.settings.koGuide, '🇰🇷 한국어 음성 안내', '2단계부터 뜻을 먼저 읽어 주고 마이크를 자동 대기해요')}
+    ${swRow('toggle-autospeak', !!store.settings.autoSpeak, '🔊 자동 듣기', '1단계 문장을 자동으로 들려주고 마이크를 자동 대기해요')}
+    ${swRow('toggle-timer', !!store.settings.timer, '⏱ 카운트다운 타이머', '말하기 시작하면 문장 길이에 맞춰 자동으로 끝내요')}
+  </div>`;
+
+  h += `<div class="mn-sec mn-end"><button class="mn-restart" data-action="drill-restart">↺ 처음부터 다시 시작</button></div>`;
+  h += '</div>';
+  return h;
+}
+
 function renderSheet() {
   const kind = state.sheet;
   if (!kind) return '';
   const it = drillItem();
   let title = '', body = '';
+  if (kind === 'menu' && state.drill && it) {
+    return `<div class="sheet-backdrop" data-action="close-sheet">
+    <div class="sheet mn-sheet" role="dialog" aria-modal="true" aria-label="드릴 도구">
+      <div class="sheet-head">
+        <div class="sheet-title">드릴 도구 <span class="mn-title-sub">${esc(fmtDay(it.part, it.day))}</span></div>
+        <button class="sheet-close" data-action="close-sheet">닫기 ✕</button>
+      </div>
+      <div class="sheet-body mn-body">${renderDrillMenu(it)}</div>
+    </div>
+  </div>`;
+  }
   if (kind === 'daytips' && state.drill && it) {
     const dayRec = dayMap.get(it.part + '-' + it.day);
     const tips = (dayRec && dayRec.tips) || [];
@@ -2840,50 +2944,198 @@ function renderSheet() {
   </div>`;
 }
 
+/* ---------- 미니멀 드릴 화면(rd-*) : 문장 카드 + 3개 도크, 나머지 도구는 ☰ 메뉴로 ---------- */
+function rdStageChip(item) {
+  const d = state.drill, st = d.stage, plan = stagePlanOf(item), total = plan.length;
+  if (d.grade) {
+    const g = d.grade;
+    if (g.mode === 'self') return { cls: g.pass ? 'ok' : 'bad', text: g.pass ? '✓ 스스로 통과!' : '↻ 다시 한 번!' };
+    const pct = `${g.ratio}%`;
+    return {
+      cls: g.pass ? 'ok' : 'bad',
+      text: g.pass ? `✓ ${g.exactRatio >= 0.999 ? '완벽해요!' : '잘했어요!'} ${pct}` : `↻ ${g.exactRatio >= 0.5 ? '거의 다 왔어요!' : '다시 한 번!'} ${pct}`
+    };
+  }
+  const tick = (d.cleared[st] && st < total) ? '✓ ' : '';
+  if (st <= 1) return { cls: 'stage', text: `${tick}1/${total} · 따라 말하기` };
+  if (st >= total) return { cls: 'stage', text: `${tick}${total}/${total} · 실전 인출` };
+  return { cls: 'stage', text: `${tick}${st}/${total} · ${plan[st - 1].pct}% 빈칸` };
+}
+
+/* 카드 가운데 문장 영역 — 기존 renderSentenceCard 와 같은 규칙(내용어 우선 빈칸·채점 표시·힌트·정답) */
+function rdSentenceBody(item) {
+  const d = state.drill;
+  const st = d.stage;
+  const finalTxt = applyName(item.final);
+  const krTxt = applyName(item.kr || '');
+  const longCls = finalTxt.length > 140 ? ' long xlong' : (finalTxt.length > 70 ? ' long' : '');
+  const plan = stagePlanOf(item);
+  const totalStages = plan.length;
+  let html = '';
+  if (d.grade) {
+    if (d.grade.mode === 'self') {
+      html += `<p class="sentence${longCls}" lang="en">${tapWords(finalTxt)}</p><p class="kr-line">${esc(krTxt)}</p>`;
+    } else {
+      html += `<p class="sentence${longCls}" lang="en">${renderGradedChunks(d.grade)}</p>`;
+      html += `<p class="kr-line">${esc(krTxt)}</p>`;
+    }
+    if (st >= totalStages && d.revealed && d.grade.mode !== 'self') {
+      html += `<div class="hint-box"><span class="hb-label">정답 문장</span><span lang="en">${tapWords(finalTxt)}</span></div>`;
+    }
+  } else if (st === 1) {
+    html += `<p class="sentence${longCls}" lang="en">${tapWords(finalTxt)}</p><p class="kr-line">${esc(krTxt)}</p>`;
+  } else if (st < totalStages) {
+    // 중간 단계: 단계별 % 만큼 빈칸 (2단계 가볍게 → 3·4단계 촘촘하게)
+    const stagePct = plan[st - 1].pct;
+    const rawPrimary = applyName(item.final);
+    const { parsed, chosen } = makeBlanks(rawPrimary, item.no, stagePct, { stage: st, plan });
+    const chunksHtml = parsed.chunks.map((ck, i) => {
+      if (chosen.has(i)) {
+        if (d.hint) return `<span class="chunk blankbox filled">${esc(ck.text)}</span>`;
+        const tp = splitTrailingPunct(ck.text);
+        return `<span class="chunk blankbox">____</span>${esc(tp.tail)}`;
+      }
+      return `<span class="chunk">${tapWords(ck.text)}</span>`;
+    }).join(' ');
+    html += `<p class="sentence${longCls}" lang="en">${chunksHtml}</p>`;
+    html += `<p class="kr-line">${esc(krTxt)}</p>`;
+    if (d.hint) {
+      const words = parsed.chunks.filter((ck, i) => chosen.has(i)).map(ck => ck.text).join(', ');
+      html += `<div class="hint-box"><span class="hb-label">힌트 · 빈칸 단어</span><span lang="en">${esc(words)}</span></div>`;
+    }
+  } else { // 마지막 단계: 한국어 뜻만 (100% 가림)
+    if (d.revealed) {
+      html += `<p class="sentence${longCls}" lang="en">${tapWords(finalTxt)}</p><p class="kr-line">${esc(krTxt)}</p>`;
+    } else {
+      html += `<span class="prompt-tag">🇰🇷 뜻만 보고 영어로 말해 보세요</span>`;
+      html += `<p class="kr-line big">${esc(krTxt)}</p>`;
+      if (d.hint) {
+        const rawPrimary = applyName(item.final);
+        html += `<div class="hint-box"><span class="hb-label">첫 글자 힌트</span><span lang="en">${esc(firstLetterHint(rawPrimary))}</span></div>`;
+      }
+    }
+  }
+  return html;
+}
+
+/* 카드 아래 조용한 텍스트 도구 2~3개 — 듣기 · 힌트 · 정답(단계에 따라) */
+function rdInlineTools(item) {
+  const d = state.drill, st = d.stage, plan = stagePlanOf(item), total = plan.length;
+  const bits = [];
+  const add = (action, label, on) => bits.push(`<button class="rd-tool ${on ? 'on' : ''}" data-action="${action}">${label}</button>`);
+  if (d.grade) {
+    add('speak-sentence', '🔊 다시 듣기');
+  } else if (st === 1) {
+    add('speak-sentence', '🔊 듣기');
+  } else if (st < total) {
+    add('speak-ko', '🇰🇷 뜻 듣기');
+    add('speak-english-hint', '🔊 영어 힌트');
+    add('toggle-hint', d.hint ? '🙈 힌트 숨기기' : '💡 힌트', d.hint);
+  } else if (!d.revealed) {
+    add('speak-ko', '🇰🇷 뜻 듣기');
+    add('toggle-hint', d.hint ? '🙈 첫 글자 숨기기' : '💡 첫 글자', d.hint);
+    add('toggle-reveal', '👀 정답 보기');
+  } else {
+    add('speak-sentence', '🔊 다시 듣기');
+    add('toggle-reveal', '🙈 정답 숨기기');
+  }
+  if (!bits.length) return '';
+  return `<div class="rd-tools">${bits.join('<span class="rd-dot" aria-hidden="true">·</span>')}</div>`;
+}
+
+/* 하단 도크 — 말하기 캡슐(마이크) + 이전/다음, 상태가 있으면 한 줄 안내 */
+function rdDockArea(item) {
+  const d = state.drill;
+  const listening = state.listening;
+  let h = '<div class="rd-dockwrap">';
+  if (d.textMode) {
+    return `<div class="rd-dockwrap">
+      <div class="rd-textdock">
+        <input id="textInput" lang="en" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="들은 대로 영어로 입력" aria-label="영어로 입력">
+        <button class="btn primary rd-send" data-action="grade-text">채점</button>
+        <button class="rd-textclose" data-action="toggle-text" aria-label="텍스트 입력 닫기" title="텍스트 입력 닫기">✕</button>
+      </div>
+      <div class="rd-help">영어로 입력하고 <b>채점</b>을 누르면 돼요 · Enter로도 채점</div>
+    </div>`;
+  }
+  if (store.settings.timer && listening) {
+    h += `<div class="countdown rd-count" id="countdown"><div class="cd-track"><i class="cd-fill" id="cdFill"></i></div><span class="cd-text" id="cdText">…</span></div>`;
+  }
+  if (listening) h += `<div class="live-transcript rd-live" id="liveTranscript" lang="en">${esc(state.liveTranscript)}</div>`;
+  const last = d.idx >= d.nos.length - 1;
+  h += `<div class="rd-dock ${listening ? 'is-listening' : ''}">
+    <button class="rd-nav rd-prev" data-action="prev-sentence" ${d.idx <= 0 ? 'disabled' : ''} aria-label="이전 문장"><span class="rd-nav-ico" aria-hidden="true">‹</span><span>이전</span></button>
+    <button class="rd-mic ${listening ? 'listening' : ''}" data-action="toggle-mic" aria-label="${listening ? '듣기 끝내고 채점' : '말하기 시작'}">
+      <span class="rd-mic-ico" aria-hidden="true">${listening ? '⏹' : '🎤'}</span><span class="rd-mic-txt">${listening ? '듣는 중…' : '말하기'}</span>
+    </button>
+    <button class="rd-nav rd-next" data-action="next-sentence" aria-label="${last ? '드릴 마치기' : '다음 문장으로 건너뛰기'}"><span>${last ? '완료' : '다음'}</span><span class="rd-nav-ico" aria-hidden="true">›</span></button>
+  </div>`;
+  const step1Key = `d:${d.nos[d.idx]}:${d.idx}:${d.nonce}`;
+  const step1Queued = d.stage === 1 && !d.revealed && !state.micNotice && micSupported() && (store.settings.autoSpeak || state.autoKey === step1Key);
+  const koQueued = d.stage >= 2 && store.settings.koGuide && !d.revealed;
+  let help = '', helpCls = '';
+  if (state.micNotice) { help = state.micNotice; helpCls = 'warn'; }
+  else if (listening) help = '다 말하면 탭해서 채점 · 1초 조용하면 자동 채점돼요';
+  else if (koQueued) help = '한국어 안내가 끝나면 마이크가 자동으로 켜져요';
+  else if (step1Queued) help = '문장을 다 들려주면 마이크가 자동으로 켜져요';
+  else if (!micSupported()) help = '이 브라우저는 음성 인식을 지원하지 않아요 · ☰ 에서 텍스트로 체크해 보세요';
+  h += `<div class="rd-help ${helpCls}">${esc(help)}</div>`;
+  h += '</div>';
+  return h;
+}
+
 function renderDrill() {
   const d = state.drill;
   const item = drillItem();
   if (!item) return `<div class="empty">문장을 찾지 못했어요.</div>`;
   const st = d.stage;
-  const dayKey = item.part + '-' + item.day;
-  const dayRec = dayMap.get(dayKey);
-  const dayTips = (dayRec && dayRec.tips) ? dayRec.tips : [];
   const plan = stagePlanOf(item);
   const totalStages = plan.length;
-  const pct = Math.round((d.idx + 1) / d.nos.length * 100);
-  const dark = isDark();
-  const subParts = [partLong(item.part)];
-  if (item.dayTitle && !String(d.title).includes(item.dayTitle)) subParts.push(item.dayTitle);
-  let h = `
-  <div class="drill-screen">
-  <div class="ds-head">
-    <button class="icon-btn" data-action="exit-drill" aria-label="드릴 나가기">←</button>
-    <div class="ds-title-box">
-      <div class="ds-title">${esc(d.title)}</div>
-      <div class="ds-sub">${esc(subParts.join(' · '))}</div>
+  const isFav = !!(store.progress[item.no] && store.progress[item.no].fav);
+  const chip = rdStageChip(item);
+  const target = repTargetActive(item);
+  const reps = Math.min(d.reps || 0, target);
+  const repDone = reps >= target;
+  const repNow = repDone ? target : reps + 1;
+  const showRep = target > 1 || reps > 0;
+  const wc = actualWordCount(item.stageBase || item.final);
+  const repTitle = `${wc}단어 문장 · 목표 반복 ${target}회${store.settings.repeatMode === false ? ' (반복 모드 OFF)' : ' (8단어 이하 1회 · 9~13단어 2회 · 14단어 이상 3회)'}`;
+  const subline = d.kind === 'day'
+    ? `${partLong(item.part)} · ${d.idx + 1}/${d.nos.length}`
+    : `${d.idx + 1}/${d.nos.length} 문장`;
+  return `
+  <div class="rd-screen">
+    <header class="rd-top">
+      <button class="rd-icon" data-action="exit-drill" aria-label="드릴 나가기" title="나가기">←</button>
+      <div class="rd-titlebox">
+        <div class="rd-title">${esc(d.title)}</div>
+        <div class="rd-sub">${esc(subline)}</div>
+      </div>
+      <button class="rd-icon rd-menu-btn" data-action="open-sheet" data-sheet="menu" aria-label="드릴 도구 메뉴" aria-haspopup="dialog" title="도구 메뉴">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </header>
+    <div class="rd-seg" role="tablist" aria-label="드릴 단계 — 탭해서 이동">
+      ${plan.map(p => {
+        const s = p.stage;
+        const info = stageInfo(s, plan);
+        const cls = s === st ? 'on' : (d.cleared[s] ? 'cleared' : (s < st ? 'passed' : ''));
+        return `<button class="${cls}" role="tab" aria-selected="${s === st}" data-action="set-stage" data-stage="${s}" aria-label="${s}/${totalStages}단계 · ${esc(info.short)}${d.cleared[s] ? ' · 완료' : ''}" title="${s}/${totalStages}단계 · ${esc(info.short)}"><i></i></button>`;
+      }).join('')}
     </div>
-    <span class="ds-count" aria-label="현재 문장">${d.idx + 1}/${d.nos.length}</span>
-    ${(sessionTrace(d) || d.idx > 0) ? `<button class="icon-btn ds-restart" data-action="drill-restart" aria-label="처음부터 다시 시작" title="처음부터 다시">↺</button>` : ''}
-    <button class="icon-btn" data-action="toggle-theme" aria-label="${dark ? '라이트 모드로 전환' : '다크 모드로 전환'}">${dark ? '☀️' : '🌙'}</button>
-    <span class="ds-progress"><i style="width:${pct}%"></i></span>
-  </div>
-  ${drillMetaChips(item, { hasDayTips: dayTips.length > 0 })}
-  <div class="stage-tabs" role="tablist" aria-label="드릴 단계" style="grid-template-columns:repeat(${totalStages},1fr)">
-    ${plan.map(p => {
-      const s = p.stage;
-      const info = stageInfo(s, plan);
-      return `
-      <button class="stage-tab ${st === s ? 'active' : ''} ${d.cleared[s] ? 'cleared' : ''}" data-action="set-stage" data-stage="${s}">
-        <span class="stage-num">${d.cleared[s] ? '✓' : s}</span>
-        <span>${info.tab}</span>
-      </button>`;
-    }).join('')}
-  </div>
-  ${renderSentenceCard(item)}
-  ${renderDrillControls(item)}
-  ${d.grade ? renderDrillResult(item) : renderMicZone('drill')}
+    <div class="sentence-card card rd-card">
+      <div class="rd-card-top">
+        <div class="rd-card-status">
+          <span class="rd-chip ${chip.cls}">${chip.text}</span>
+          ${showRep ? `<span class="rd-rep ${repDone ? 'done' : ''}" title="${esc(repTitle)}">반복 ${repNow}/${target}${repDone ? ' ✓' : ''}</span>` : ''}
+        </div>
+        <button class="rd-star ${isFav ? 'on' : ''}" data-action="toggle-star" aria-label="${isFav ? '즐겨찾기 해제' : '즐겨찾기'}" title="즐겨찾기">${isFav ? '★' : '☆'}</button>
+      </div>
+      <div class="rd-center">${rdSentenceBody(item)}</div>
+      ${rdInlineTools(item)}
+    </div>
+    ${d.grade ? renderDrillResult(item) : rdDockArea(item)}
   </div>`;
-  return h;
 }
 
 function renderSentenceCard(item) {
@@ -3040,7 +3292,7 @@ function renderDrillResult(item) {
   const st = d.stage;
   const isLast = d.idx === d.nos.length - 1;
   const passed = g.pass;
-  const target = repTargetOf(item);
+  const target = repTargetActive(item);
   const plan = stagePlanOf(item);
   const totalStages = plan.length;
   const repInfo = g.repInfo || { target, reps: Math.min(d.reps || 0, target), complete: (d.reps || 0) >= target, finalStage: totalStages };
@@ -3054,8 +3306,8 @@ function renderDrillResult(item) {
     verdict = passed ? (g.exactRatio >= 0.999 ? '완벽해요! 🎉' : '통과! 👏') : (g.exactRatio >= 0.5 ? '거의 다 왔어요!' : '다시 한 번!');
     sub = passed ? `${g.matchedReq}/${g.reqCount} 단어 일치 · 통과 기준 ${PASS_RATE}%` + (isFinalStage ? ` · 반복 ${repInfo.reps}/${target}` : '') : `${g.matchedReq}/${g.reqCount} 단어 일치 · 빨간 단어를 다시 말해 보세요`;
   }
-  let h = `<div class="result ${passed ? 'pass' : 'fail'}">`;
-  h += `<div class="result-head"><div class="score">${g.mode === 'self' ? (passed ? '<small>통과</small>' : '<small>다시</small>') : `${g.ratio}<small>%</small>`}</div><div class="verdict">${verdict}<small>${sub}</small></div></div>`;
+  let h = `<div class="rd-result ${passed ? 'pass' : 'fail'}">`;
+  h += `<div class="rd-result-head"><div class="score">${g.mode === 'self' ? (passed ? '<small>통과</small>' : '<small>다시</small>') : `${g.ratio}<small>%</small>`}</div><div class="verdict">${verdict}<small>${sub}</small></div></div>`;
   if (g.mode !== 'self' && g.spokenText) {
     h += `<div class="spoken-line"><b>${g.mode === 'text' ? '입력한 문장' : '내가 말한 문장'}</b><span lang="en">${esc(g.spokenText)}</span></div>`;
   }
@@ -3575,7 +3827,7 @@ function onClick(e) {
           saveSessionPos();
           render();
           window.scrollTo(0, 0);
-          const target = repTargetOf(byNo.get(nd.nos[nd.idx]));
+          const target = repTargetActive(byNo.get(nd.nos[nd.idx]));
           toast(`${nd.idx + 1}/${nd.nos.length} 문장 · ${nd.stage}단계${nd.reps > 0 ? ` · 반복 ${Math.min(nd.reps, target)}/${target}` : ''}부터 이어서 시작해요`);
           break;
         }
@@ -3737,6 +3989,7 @@ function onClick(e) {
     }
     case 'open-sheet': {
       cancelKoGuide();   // 시트를 여는 동안 자동 마이크·음성이 뒤에서 겹치지 않게
+      if (state.tab === 'drill' && state.listening) stopListeningAndTimer();
       state.sheet = btn.dataset.sheet || '';
       render();
       break;
@@ -3745,8 +3998,15 @@ function onClick(e) {
       // 시트 안쪽 클릭은 무시하고 바깥 배경·닫기 버튼만 닫는다
       if (btn.classList.contains('sheet-backdrop') && e.target.closest && e.target.closest('.sheet')) break;
       if (!state.sheet) break;
+      const wasSheet = state.sheet;
       state.sheet = null;
       state.word = null;
+      // 드릴에서 메뉴·도움말을 닫으면 1단계 자동 듣기·한국어 안내 → 자동 마이크 대기를 다시 이어 시작한다
+      if (state.tab === 'drill' && state.drill && !state.drill.done && wasSheet !== 'word' &&
+          !state.drill.grade && !state.drill.revealed && !state.drill.textMode && !state.listening) {
+        state.autoKey = '';
+        state.autoKoKey = '';
+      }
       render();
       break;
     }
@@ -3776,6 +4036,7 @@ function onClick(e) {
       cancelKoGuide();
       stopListeningAndTimer();
       state.micNotice = '';
+      state.sheet = null;
       a.s.grade = null;
       a.s.textMode = !a.s.textMode;
       a.s.textDraft = '';
@@ -3825,6 +4086,36 @@ function onClick(e) {
     }
     case 'next-stage': drillNextStage(); break;
     case 'next-sentence': drillNextSentence(); break;
+    case 'prev-sentence': drillPrevSentence(); break;
+    case 'toggle-repeat': {
+      store.settings.repeatMode = (store.settings.repeatMode !== false) ? false : true;
+      saveStore();
+      render();
+      toast(store.settings.repeatMode ? '🔁 반복 모드 ON · 마지막 단계에서 목표 횟수만큼 반복해요' : '반복 모드 OFF · 한 번 통과하면 완료예요');
+      break;
+    }
+    case 'set-variant': {
+      if (!d) break;
+      const cur = drillItem();
+      if (!cur || !cur.variantCount) break;
+      const vi = Math.max(0, Math.min(parseInt(btn.dataset.vi, 10) || 0, cur.variantCount - 1));
+      const no = d.nos[d.idx];
+      if (drillVariantIndex(d, no) === vi) break;
+      cancelKoGuide();
+      stopListeningAndTimer();
+      if (typeof window !== 'undefined' && window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+      state.micNotice = ''; state.liveTranscript = '';
+      d.variants[String(no)] = vi;
+      rememberVariant(no, vi);
+      d.grade = null; d.transcript = ''; d.textMode = false; d.textDraft = ''; d.revealed = false; d.hint = false; d.nonce++;
+      // 메뉴가 열려 있는 동안에는 자동 재생을 미뤄 두고, 메뉴를 닫을 때 이어서 들려준다
+      state.autoKey = `d:${no}:${d.idx}:${d.nonce}`;
+      state.autoKoKey = `k:${no}:${d.idx}:${d.stage}:${d.nonce}`;
+      saveSessionPos();
+      render();
+      toast(`예시 ${vi + 1}/${cur.variantCount}로 바꿨어요`);
+      break;
+    }
     case 'summary-weak': {
       const nos = weakNos();
       if (!nos.length) { toast('약점 문장이 없어요.'); break; }

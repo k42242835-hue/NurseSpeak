@@ -8,9 +8,10 @@
  *   실제 재생 요청이 온 파일만 별도 캐시에 담아(cache-first) 한 번 들은 문장은
  *   오프라인·재재생 시 즉시 나오게 한다.
  */
-const CACHE_NAME = 'nursespeak-v11';
+const CACHE_NAME = 'nursespeak-v12';
 // v4: 2026-12-23 Day 005 27/27b 의 내과계 병동 변형 제거(ER·ICU·OR 3개)로
 //     삭제된 {no}_v3.mp3 가 캐시에 남지 않도록 오디오 캐시를 새로 시작한다.
+// v12: 드릴 화면 미니멀 개편(문장 카드 + 말하기 도크 + ☰ 도구 메뉴) — 앱 셸 캐시 새로 시작.
 const AUDIO_CACHE = 'nursespeak-audio-v4';
 
 // scope 기준 상대 경로. 배포 위치가 바뀌어도 동작하도록 상대 경로로 관리한다.
