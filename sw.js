@@ -8,11 +8,13 @@
  *   실제 재생 요청이 온 파일만 별도 캐시에 담아(cache-first) 한 번 들은 문장은
  *   오프라인·재재생 시 즉시 나오게 한다.
  */
-const CACHE_NAME = 'nursespeak-v13';
+const CACHE_NAME = 'nursespeak-v14';
 // v5: 2026-12-25 data_v5 5문장 수정(no 62·311·460·465·466)으로 같은 경로의 MP3 10개(en·ko)가
 //     교체되어 오래된 오디오 캐시를 새로 시작한다.
 // v12: 드릴 화면 미니멀 개편(문장 카드 + 말하기 도크 + ☰ 도구 메뉴) — 앱 셸 캐시 새로 시작.
 // v13: 2026-12-25 5문장 동기화(data v6) — 앱 셸 캐시 새로 시작.
+// v14: 2026-12-25 빈칸 44문장 예시(variants) 확장(data v7) — sentences/day_scenarios 갱신, 앱 셸 캐시 새로 시작.
+//      (새 변형 음성 {no}_v{i}.mp3 는 새 파일명이라 AUDIO_CACHE v5 그대로 사용)
 const AUDIO_CACHE = 'nursespeak-audio-v5';
 
 // scope 기준 상대 경로. 배포 위치가 바뀌어도 동작하도록 상대 경로로 관리한다.

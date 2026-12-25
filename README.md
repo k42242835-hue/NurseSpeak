@@ -13,9 +13,9 @@ GitHub Pages에서 그대로 동작하며, 진도·오답·즐겨찾기는 각 �
 ```
 index.html          앱 껍데기 (헤더/탭바는 app.js가 렌더) + manifest·PWA meta·SW 등록
 styles.css          모바일 우선 스타일 (44px+ 터치 영역, 최대 760px 컬럼)
-app.js              엔진(정규화·채점·빈칸·변형) + 저장소 + UI (vanilla JS, 의존성 없음) · DATA_VERSION 5
+app.js              엔진(정규화·채점·빈칸·변형) + 저장소 + UI (vanilla JS, 의존성 없음) · DATA_VERSION 7
 data/sentences.json 198 Day · 1,103장 + Day 꿀팁 (scripts/build_sentences.py → scripts/split_eq_cards.py로 data_v5.json에서 생성)
-                    빈칸(____) 문장 34장에는 현장형 완성 문장 variants 3~4개(총 136개) 포함
+                    빈칸(___ / [...]) 문장 44문장(카드 47장 — '=' 분리 포함) 전부에 현장형 완성 문장 variants 3~5개(총 201개, 2026-12-25 확장) 포함
 data/scenarios.json 임상 종합 실전 롤플레이 10개 시나리오 (48턴)
 data/day_scenarios.json 미숨영 Day 001~132 롤플레이 132개 시나리오 (854턴 · 모범답안은 sentences.json 1차 카드 문장)
 audio/en/{no}.mp3   신경망 음성 영어 (edge-tts en-US-AvaMultilingualNeural, rate -4%) · 빈칸 변형은 {no}_v{i}.mp3
@@ -30,14 +30,14 @@ icon-192.png / icon-512.png / apple-touch-icon.png  앱 아이콘 (scripts/make_
 ### PWA (홈 화면에 독립 앱처럼 설치)
 
 안드로이드 크롬·삼성 인터넷에서 주소창 메뉴의 **"앱 설치" / "홈 화면에 추가"**로 설치하면 주소창 없이 standalone 앱처럼 열립니다.
-- `sw.js`의 캐시 이름은 `nursespeak-v13`이며, `index.html`·`app.js`·`styles.css`·`data/*.json`은 **network-first**(온라인이면 항상 최신본, 실패 시에만 캐시)입니다.
+- `sw.js`의 캐시 이름은 `nursespeak-v14`이며, `index.html`·`app.js`·`styles.css`·`data/*.json`은 **network-first**(온라인이면 항상 최신본, 실패 시에만 캐시)입니다.
 - 음성 MP3(`audio/en|ko/{no}.mp3`, 빈칸 변형 `{no}_v{i}.mp3`)는 install 때 미리 받지 않고, 실제 재생 요청이 온 파일만 `nursespeak-audio-v5` 캐시에 담습니다(cache-first) — 한 번 들은 문장은 오프라인·재재생 시 즉시 나옵니다.
 - 아이콘을 바꾸려면 `python3 scripts/make_icons.py`를 실행하세요.
 
 ### 음성 (신경망 음성 MP3)
 
 기본 음성 엔진은 브라우저 기계음(`speechSynthesis`) 대신 Microsoft Neural TTS(`edge-tts`)로 만든 MP3입니다.
-- 영어: `en-US-AvaMultilingualNeural` (rate `-4%`) · 한국어: `ko-KR-SunHiNeural` · 24kHz 48kbps mono (총 2,478파일 — 기본 1,103장×2 + 빈칸 변형 136개×2, 약 61MB)
+- 영어: `en-US-AvaMultilingualNeural` (rate `-4%`) · 한국어: `ko-KR-SunHiNeural` · 24kHz 48kbps mono (총 2,608파일 — 기본 1,103장×2 + 빈칸 변형 201개×2, 약 64MB)
 - 텍스트는 `app.js`의 `cleanForSpeech`(밑줄 → blank, `/` 양쪽 다 읽기, `BP 89/57` → `89 over 57`) · `cleanForKoreanSpeech`(밑줄 → 빈칸 + 조사 교정)와 같은 규칙으로 변환해 생성합니다.
 - 브라우저 음성 폴백: ① 설정에서 '브라우저 음성'을 켰을 때 ② 프로필 이름이 바뀐 문장(Gaeun 등) ③ MP3 없음/로드 실패 ④ 단어 탭(IPA 단어 듣기).
 - 드릴은 `no` 기준 MP3를 재생하고(빈칸 문장은 이번 세션에 고른 옵션의 `{no}_v{i}.mp3` 우선), Day별 롤플레이 모범답안은 같은 `no`(또는 `{no}_v{i}`)의 MP3를 재사용하며, 종합 시나리오(48턴)는 브라우저 음성으로 폴백합니다.
@@ -47,7 +47,7 @@ icon-192.png / icon-512.png / apple-touch-icon.png  앱 아이콘 (scripts/make_
 
 `work/100c/data_v5.json`에서 `python3 scripts/build_sentences.py`로 원문 `data/sentences.json`을 만든 뒤,
 `python3 scripts/split_eq_cards.py`로 `'='`로 묶인 문장 카드를 분리합니다(이미 분리된 파일이면 건너뜀).
-빈칸 문장의 랜덤 변형(`variants`)은 `data/sentences.json`의 각 아이템(3~4개 완성 문장 `{en, ko}`)과
+빈칸 문장의 랜덤 변형(`variants`)은 `data/sentences.json`의 각 아이템(3~5개 완성 문장 `{en, ko}`)과
 `data/day_scenarios.json`의 해당 턴(`{model, modelKr, mission, keywords, passAt}`)에 들어 있습니다.
 (개인 전화번호·이메일 등 민감 정보는 들어가지 않습니다.)
 
@@ -92,7 +92,7 @@ python3 scripts/gen_audio.py          # 오디오: {no}.mp3 + 빈칸 변형 {no}
     임상 동의어(`BP`↔`blood pressure`, `HR`↔`heart rate`, `SpO2`↔`oxygen saturation` 등)·`/`·`=` 대안 표현을 유연하게 처리.
 - 기본 TTS 음성(`자동(추천)`)은 듣기 편한 **여성 보이스**를 먼저 고릅니다(Ava·Aria·Jenny·Emma·Samantha·Zira·Google US English / SunHi·Yuna·Sora·Heami·Google 한국의 등).
   흔한 남성 보이스 이름은 감점해 여성 보이스가 없을 때만 사용하고, 설정 탭에서 원하는 음성을 직접 고를 수도 있습니다.
-- **빈칸 랜덤 변형**: `I can't find ____.` 처럼 빈칸이 있는 34문장은 Day 흐름·롤플레이 대사에 맞는 현장형 완성 문장 3~4개(예: `the supply room`, `Tylenol`, `0.5`)를 가지며,
+- **빈칸 랜덤 변형**: `I can't find ____.` 처럼 빈칸(___ / [...])이 있는 44문장(카드 47장)은 Day 흐름·롤플레이 대사에 맞는 현장형 완성 문장 3~5개(예: `the supply room`, `Tylenol`, `0.5`)를 가지며,
   드릴 세션·롤플레이 턴이 시작될 때마다 하나를 랜덤으로 고릅니다(이전에 쓴 옵션은 피함, `localStorage`의 `variantLast`).
   화면 영어·한국어 뜻(+조사)·한국어 음성·MP3(`{no}_v{i}.mp3`)·롤플레이 지시문·핵심 키워드가 모두 그 옵션으로 함께 바뀌고, `이어하기` 저장에도 선택한 옵션이 함께 복원됩니다.
   드릴에서는 `≡` 메뉴의 `🎲 예시 바꾸기`에서 `지금 2/4`처럼 현재 옵션을 확인하고 다른 예시를 바로 고를 수 있습니다.

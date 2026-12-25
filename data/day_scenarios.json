@@ -1134,6 +1134,26 @@
        ],
        "passAt": 0.7,
        "srcIdx": 2
+      },
+      {
+       "model": "My nursing background is PACU.",
+       "modelKr": "저는 회복실 관련 경력이 있습니다.",
+       "mission": "상황: 만약 프리셉터가 나에 대해 전혀 들은 적도 없고, 모를 경우\n**저는 회복실 관련 경력이 있습니다.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "keywords": [
+        [
+         "nursing background",
+         "nursing experience",
+         "experience",
+         "background"
+        ],
+        [
+         "PACU",
+         "P A C U",
+         "recovery"
+        ]
+       ],
+       "passAt": 0.7,
+       "srcIdx": 3
       }
      ]
     }
@@ -4288,7 +4308,124 @@
      ],
      "passAt": 0.7,
      "model": "She was transferred from [다른 병원 이름].",
-     "modelKr": "[다른 병원 이름]에서 전원 오셨습니다."
+     "modelKr": "[다른 병원 이름]에서 전원 오셨습니다.",
+     "variants": [
+      {
+       "model": "She was transferred from an outside hospital.",
+       "modelKr": "외부 병원에서 전원 오셨습니다.",
+       "mission": "상황: 환자가 어디에서 왔는지 말할 때\n**외부 병원에서 전원 오셨습니다.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "keywords": [
+        [
+         "transferred",
+         "transfer",
+         "moved",
+         "sent"
+        ],
+        [
+         "from",
+         "hospital"
+        ],
+        [
+         "outside hospital",
+         "outside"
+        ]
+       ],
+       "passAt": 0.7,
+       "srcIdx": 0
+      },
+      {
+       "model": "She was transferred from a community hospital.",
+       "modelKr": "지역 병원에서 전원 오셨습니다.",
+       "mission": "상황: 환자가 어디에서 왔는지 말할 때\n**지역 병원에서 전원 오셨습니다.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "keywords": [
+        [
+         "transferred",
+         "transfer",
+         "moved",
+         "sent"
+        ],
+        [
+         "from",
+         "hospital"
+        ],
+        [
+         "community hospital",
+         "community"
+        ]
+       ],
+       "passAt": 0.7,
+       "srcIdx": 1
+      },
+      {
+       "model": "She was transferred from UCLA Medical Center.",
+       "modelKr": "UCLA 메디컬 센터에서 전원 오셨습니다.",
+       "mission": "상황: 환자가 어디에서 왔는지 말할 때\n**UCLA 메디컬 센터에서 전원 오셨습니다.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "keywords": [
+        [
+         "transferred",
+         "transfer",
+         "moved",
+         "sent"
+        ],
+        [
+         "from",
+         "hospital"
+        ],
+        [
+         "UCLA"
+        ]
+       ],
+       "passAt": 0.7,
+       "srcIdx": 2
+      },
+      {
+       "model": "She was transferred from Cedars-Sinai.",
+       "modelKr": "시더스-사이나이에서 전원 오셨습니다.",
+       "mission": "상황: 환자가 어디에서 왔는지 말할 때\n**시더스-사이나이에서 전원 오셨습니다.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "keywords": [
+        [
+         "transferred",
+         "transfer",
+         "moved",
+         "sent"
+        ],
+        [
+         "from",
+         "hospital"
+        ],
+        [
+         "Cedars",
+         "Sinai"
+        ]
+       ],
+       "passAt": 0.7,
+       "srcIdx": 3
+      },
+      {
+       "model": "She was transferred from a nursing home.",
+       "modelKr": "요양원에서 전원 오셨습니다.",
+       "mission": "상황: 환자가 어디에서 왔는지 말할 때\n**요양원에서 전원 오셨습니다.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "keywords": [
+        [
+         "transferred",
+         "transfer",
+         "moved",
+         "sent"
+        ],
+        [
+         "from",
+         "hospital"
+        ],
+        [
+         "nursing home",
+         "SNF",
+         "skilled nursing"
+        ]
+       ],
+       "passAt": 0.7,
+       "srcIdx": 4
+      }
+     ]
     },
     {
      "no": 115,
@@ -17101,7 +17238,140 @@
      ],
      "passAt": 0.7,
      "model": "Hello, this is nurse Seongje calling from [병동]. How are you?",
-     "modelKr": "안녕하세요, [병동]에서 전화하는 간호사 성제라고 합니다. 잘 지내고 계시죠?"
+     "modelKr": "안녕하세요, [병동]에서 전화하는 간호사 성제라고 합니다. 잘 지내고 계시죠?",
+     "variants": [
+      {
+       "model": "Hello, this is nurse Seongje calling from 3I. How are you?",
+       "modelKr": "안녕하세요, 3I병동에서 전화하는 간호사 성제라고 합니다. 잘 지내고 계시죠?",
+       "mission": "**안녕하세요, 3I병동에서 전화하는 간호사 성제라고 합니다. 잘 지내고 계시죠?**\n→ 이렇게 물어보세요.",
+       "keywords": [
+        [
+         "nurse"
+        ],
+        [
+         "Seongje"
+        ],
+        [
+         "calling"
+        ],
+        [
+         "how are you",
+         "how"
+        ],
+        [
+         "3I",
+         "three i"
+        ]
+       ],
+       "passAt": 0.85,
+       "srcIdx": 0
+      },
+      {
+       "model": "Hello, this is nurse Seongje calling from the MICU. How are you?",
+       "modelKr": "안녕하세요, 내과 중환자실(MICU)에서 전화하는 간호사 성제라고 합니다. 잘 지내고 계시죠?",
+       "mission": "**안녕하세요, 내과 중환자실(MICU)에서 전화하는 간호사 성제라고 합니다. 잘 지내고 계시죠?**\n→ 이렇게 물어보세요.",
+       "keywords": [
+        [
+         "nurse"
+        ],
+        [
+         "Seongje"
+        ],
+        [
+         "calling"
+        ],
+        [
+         "how are you",
+         "how"
+        ],
+        [
+         "MICU",
+         "medical ICU"
+        ]
+       ],
+       "passAt": 0.85,
+       "srcIdx": 1
+      },
+      {
+       "model": "Hello, this is nurse Seongje calling from the ED. How are you?",
+       "modelKr": "안녕하세요, 응급실에서 전화하는 간호사 성제라고 합니다. 잘 지내고 계시죠?",
+       "mission": "**안녕하세요, 응급실에서 전화하는 간호사 성제라고 합니다. 잘 지내고 계시죠?**\n→ 이렇게 물어보세요.",
+       "keywords": [
+        [
+         "nurse"
+        ],
+        [
+         "Seongje"
+        ],
+        [
+         "calling"
+        ],
+        [
+         "how are you",
+         "how"
+        ],
+        [
+         "ED",
+         "emergency department",
+         "ER"
+        ]
+       ],
+       "passAt": 0.85,
+       "srcIdx": 2
+      },
+      {
+       "model": "Hello, this is nurse Seongje calling from the surgical floor. How are you?",
+       "modelKr": "안녕하세요, 외과 병동에서 전화하는 간호사 성제라고 합니다. 잘 지내고 계시죠?",
+       "mission": "**안녕하세요, 외과 병동에서 전화하는 간호사 성제라고 합니다. 잘 지내고 계시죠?**\n→ 이렇게 물어보세요.",
+       "keywords": [
+        [
+         "nurse"
+        ],
+        [
+         "Seongje"
+        ],
+        [
+         "calling"
+        ],
+        [
+         "how are you",
+         "how"
+        ],
+        [
+         "surgical floor",
+         "surgical"
+        ]
+       ],
+       "passAt": 0.85,
+       "srcIdx": 3
+      },
+      {
+       "model": "Hello, this is nurse Seongje calling from the 5th floor. How are you?",
+       "modelKr": "안녕하세요, 5층 병동에서 전화하는 간호사 성제라고 합니다. 잘 지내고 계시죠?",
+       "mission": "**안녕하세요, 5층 병동에서 전화하는 간호사 성제라고 합니다. 잘 지내고 계시죠?**\n→ 이렇게 물어보세요.",
+       "keywords": [
+        [
+         "nurse"
+        ],
+        [
+         "Seongje"
+        ],
+        [
+         "calling"
+        ],
+        [
+         "how are you",
+         "how"
+        ],
+        [
+         "5th floor",
+         "fifth floor"
+        ]
+       ],
+       "passAt": 0.85,
+       "srcIdx": 4
+      }
+     ]
     },
     {
      "no": 493,
@@ -17126,7 +17396,124 @@
      ],
      "passAt": 0.7,
      "model": "I'm looking for a nurse who's taking care of [환자 성함].",
-     "modelKr": "[환자 성함] 담당 간호사를 찾고 있습니다."
+     "modelKr": "[환자 성함] 담당 간호사를 찾고 있습니다.",
+     "variants": [
+      {
+       "model": "I'm looking for a nurse who's taking care of Mr. Miller.",
+       "modelKr": "Mr. Miller 환자분 담당 간호사를 찾고 있습니다.",
+       "mission": "**Mr. Miller 환자분 담당 간호사를 찾고 있습니다.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "keywords": [
+        [
+         "looking for",
+         "looking"
+        ],
+        [
+         "nurse"
+        ],
+        [
+         "taking care",
+         "care"
+        ],
+        [
+         "Miller"
+        ]
+       ],
+       "passAt": 0.8,
+       "srcIdx": 0
+      },
+      {
+       "model": "I'm looking for a nurse who's taking care of Mr. Johnson.",
+       "modelKr": "Mr. Johnson 환자분 담당 간호사를 찾고 있습니다.",
+       "mission": "**Mr. Johnson 환자분 담당 간호사를 찾고 있습니다.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "keywords": [
+        [
+         "looking for",
+         "looking"
+        ],
+        [
+         "nurse"
+        ],
+        [
+         "taking care",
+         "care"
+        ],
+        [
+         "Johnson"
+        ]
+       ],
+       "passAt": 0.8,
+       "srcIdx": 1
+      },
+      {
+       "model": "I'm looking for a nurse who's taking care of Ms. Park.",
+       "modelKr": "Ms. Park 환자분 담당 간호사를 찾고 있습니다.",
+       "mission": "**Ms. Park 환자분 담당 간호사를 찾고 있습니다.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "keywords": [
+        [
+         "looking for",
+         "looking"
+        ],
+        [
+         "nurse"
+        ],
+        [
+         "taking care",
+         "care"
+        ],
+        [
+         "Park"
+        ]
+       ],
+       "passAt": 0.8,
+       "srcIdx": 2
+      },
+      {
+       "model": "I'm looking for a nurse who's taking care of Mrs. Choi.",
+       "modelKr": "Mrs. Choi 환자분 담당 간호사를 찾고 있습니다.",
+       "mission": "**Mrs. Choi 환자분 담당 간호사를 찾고 있습니다.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "keywords": [
+        [
+         "looking for",
+         "looking"
+        ],
+        [
+         "nurse"
+        ],
+        [
+         "taking care",
+         "care"
+        ],
+        [
+         "Choi"
+        ]
+       ],
+       "passAt": 0.8,
+       "srcIdx": 3
+      },
+      {
+       "model": "I'm looking for a nurse who's taking care of Mr. Lee.",
+       "modelKr": "Mr. Lee 환자분 담당 간호사를 찾고 있습니다.",
+       "mission": "**Mr. Lee 환자분 담당 간호사를 찾고 있습니다.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "keywords": [
+        [
+         "looking for",
+         "looking"
+        ],
+        [
+         "nurse"
+        ],
+        [
+         "taking care",
+         "care"
+        ],
+        [
+         "Lee"
+        ]
+       ],
+       "passAt": 0.8,
+       "srcIdx": 4
+      }
+     ]
     },
     {
      "no": 494,
@@ -17151,7 +17538,124 @@
      ],
      "passAt": 0.7,
      "model": "I'm looking for a nurse who's in charge of [환자 성함].",
-     "modelKr": "[환자 성함] 담당 간호사를 찾고 있습니다."
+     "modelKr": "[환자 성함] 담당 간호사를 찾고 있습니다.",
+     "variants": [
+      {
+       "model": "I'm looking for a nurse who's in charge of Mr. Brown.",
+       "modelKr": "Mr. Brown 환자분 담당 간호사를 찾고 있습니다.",
+       "mission": "**Mr. Brown 환자분 담당 간호사를 찾고 있습니다.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "keywords": [
+        [
+         "looking for",
+         "looking"
+        ],
+        [
+         "nurse"
+        ],
+        [
+         "in charge",
+         "charge"
+        ],
+        [
+         "Brown"
+        ]
+       ],
+       "passAt": 0.8,
+       "srcIdx": 0
+      },
+      {
+       "model": "I'm looking for a nurse who's in charge of Ms. Kim.",
+       "modelKr": "Ms. Kim 환자분 담당 간호사를 찾고 있습니다.",
+       "mission": "**Ms. Kim 환자분 담당 간호사를 찾고 있습니다.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "keywords": [
+        [
+         "looking for",
+         "looking"
+        ],
+        [
+         "nurse"
+        ],
+        [
+         "in charge",
+         "charge"
+        ],
+        [
+         "Kim"
+        ]
+       ],
+       "passAt": 0.8,
+       "srcIdx": 1
+      },
+      {
+       "model": "I'm looking for a nurse who's in charge of Mr. Garcia.",
+       "modelKr": "Mr. Garcia 환자분 담당 간호사를 찾고 있습니다.",
+       "mission": "**Mr. Garcia 환자분 담당 간호사를 찾고 있습니다.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "keywords": [
+        [
+         "looking for",
+         "looking"
+        ],
+        [
+         "nurse"
+        ],
+        [
+         "in charge",
+         "charge"
+        ],
+        [
+         "Garcia"
+        ]
+       ],
+       "passAt": 0.8,
+       "srcIdx": 2
+      },
+      {
+       "model": "I'm looking for a nurse who's in charge of Mrs. Nguyen.",
+       "modelKr": "Mrs. Nguyen 환자분 담당 간호사를 찾고 있습니다.",
+       "mission": "**Mrs. Nguyen 환자분 담당 간호사를 찾고 있습니다.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "keywords": [
+        [
+         "looking for",
+         "looking"
+        ],
+        [
+         "nurse"
+        ],
+        [
+         "in charge",
+         "charge"
+        ],
+        [
+         "Nguyen"
+        ]
+       ],
+       "passAt": 0.8,
+       "srcIdx": 3
+      },
+      {
+       "model": "I'm looking for a nurse who's in charge of Mr. Davis.",
+       "modelKr": "Mr. Davis 환자분 담당 간호사를 찾고 있습니다.",
+       "mission": "**Mr. Davis 환자분 담당 간호사를 찾고 있습니다.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "keywords": [
+        [
+         "looking for",
+         "looking"
+        ],
+        [
+         "nurse"
+        ],
+        [
+         "in charge",
+         "charge"
+        ],
+        [
+         "Davis"
+        ]
+       ],
+       "passAt": 0.8,
+       "srcIdx": 4
+      }
+     ]
     },
     {
      "no": 495,
@@ -17176,7 +17680,124 @@
      ],
      "passAt": 0.7,
      "model": "I'm looking for a nurse who's covering [환자 성함].",
-     "modelKr": "[환자 성함] (커버) 담당 간호사를 찾고 있습니다."
+     "modelKr": "[환자 성함] (커버) 담당 간호사를 찾고 있습니다.",
+     "variants": [
+      {
+       "model": "I'm looking for a nurse who's covering Mr. Miller.",
+       "modelKr": "Mr. Miller 환자분 (커버) 담당 간호사를 찾고 있습니다.",
+       "mission": "**Mr. Miller 환자분 (커버) 담당 간호사를 찾고 있습니다.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "keywords": [
+        [
+         "looking for",
+         "looking"
+        ],
+        [
+         "nurse"
+        ],
+        [
+         "covering",
+         "cover"
+        ],
+        [
+         "Miller"
+        ]
+       ],
+       "passAt": 0.8,
+       "srcIdx": 0
+      },
+      {
+       "model": "I'm looking for a nurse who's covering Ms. Chen.",
+       "modelKr": "Ms. Chen 환자분 (커버) 담당 간호사를 찾고 있습니다.",
+       "mission": "**Ms. Chen 환자분 (커버) 담당 간호사를 찾고 있습니다.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "keywords": [
+        [
+         "looking for",
+         "looking"
+        ],
+        [
+         "nurse"
+        ],
+        [
+         "covering",
+         "cover"
+        ],
+        [
+         "Chen"
+        ]
+       ],
+       "passAt": 0.8,
+       "srcIdx": 1
+      },
+      {
+       "model": "I'm looking for a nurse who's covering Mr. Lopez.",
+       "modelKr": "Mr. Lopez 환자분 (커버) 담당 간호사를 찾고 있습니다.",
+       "mission": "**Mr. Lopez 환자분 (커버) 담당 간호사를 찾고 있습니다.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "keywords": [
+        [
+         "looking for",
+         "looking"
+        ],
+        [
+         "nurse"
+        ],
+        [
+         "covering",
+         "cover"
+        ],
+        [
+         "Lopez"
+        ]
+       ],
+       "passAt": 0.8,
+       "srcIdx": 2
+      },
+      {
+       "model": "I'm looking for a nurse who's covering Mrs. Smith.",
+       "modelKr": "Mrs. Smith 환자분 (커버) 담당 간호사를 찾고 있습니다.",
+       "mission": "**Mrs. Smith 환자분 (커버) 담당 간호사를 찾고 있습니다.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "keywords": [
+        [
+         "looking for",
+         "looking"
+        ],
+        [
+         "nurse"
+        ],
+        [
+         "covering",
+         "cover"
+        ],
+        [
+         "Smith"
+        ]
+       ],
+       "passAt": 0.8,
+       "srcIdx": 3
+      },
+      {
+       "model": "I'm looking for a nurse who's covering Mr. Wilson.",
+       "modelKr": "Mr. Wilson 환자분 (커버) 담당 간호사를 찾고 있습니다.",
+       "mission": "**Mr. Wilson 환자분 (커버) 담당 간호사를 찾고 있습니다.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "keywords": [
+        [
+         "looking for",
+         "looking"
+        ],
+        [
+         "nurse"
+        ],
+        [
+         "covering",
+         "cover"
+        ],
+        [
+         "Wilson"
+        ]
+       ],
+       "passAt": 0.8,
+       "srcIdx": 4
+      }
+     ]
     },
     {
      "no": 496,
@@ -23426,7 +24047,149 @@
      ],
      "passAt": 0.7,
      "model": "Hi, I'm Nurse [Name]. I'll be taking care of you from [start time] to [end time]. Any questions or need anything?",
-     "modelKr": "안녕하세요, 담당 간호사 [이름]입니다. [시작 시각]부터 [종료 시각]까지 환자분을 담당해요. 궁금한 점이나 필요한 거 있으세요?"
+     "modelKr": "안녕하세요, 담당 간호사 [이름]입니다. [시작 시각]부터 [종료 시각]까지 환자분을 담당해요. 궁금한 점이나 필요한 거 있으세요?",
+     "variants": [
+      {
+       "model": "Hi, I'm Nurse Seongje. I'll be taking care of you from 7 AM to 7 PM. Any questions or need anything?",
+       "modelKr": "안녕하세요, 담당 간호사 성제입니다. 오전 7시부터 오후 7시까지 환자분을 담당해요. 궁금한 점이나 필요한 거 있으세요?",
+       "mission": "**안녕하세요, 담당 간호사 성제입니다. 오전 7시부터 오후 7시까지 환자분을 담당해요. 궁금한 점이나 필요한 거 있으세요?**\n→ 이렇게 물어보세요.",
+       "keywords": [
+        [
+         "nurse"
+        ],
+        [
+         "taking care",
+         "take care",
+         "care"
+        ],
+        [
+         "questions"
+        ],
+        [
+         "anything",
+         "need anything"
+        ],
+        [
+         "7 AM",
+         "7am"
+        ]
+       ],
+       "passAt": 0.85,
+       "srcIdx": 0
+      },
+      {
+       "model": "Hi, I'm Nurse Seongje. I'll be taking care of you from 7 PM to 7 AM. Any questions or need anything?",
+       "modelKr": "안녕하세요, 담당 간호사 성제입니다. 오후 7시부터 오전 7시까지 환자분을 담당해요. 궁금한 점이나 필요한 거 있으세요?",
+       "mission": "**안녕하세요, 담당 간호사 성제입니다. 오후 7시부터 오전 7시까지 환자분을 담당해요. 궁금한 점이나 필요한 거 있으세요?**\n→ 이렇게 물어보세요.",
+       "keywords": [
+        [
+         "nurse"
+        ],
+        [
+         "taking care",
+         "take care",
+         "care"
+        ],
+        [
+         "questions"
+        ],
+        [
+         "anything",
+         "need anything"
+        ],
+        [
+         "7 PM",
+         "7pm"
+        ]
+       ],
+       "passAt": 0.85,
+       "srcIdx": 1
+      },
+      {
+       "model": "Hi, I'm Nurse Seongje. I'll be taking care of you from 7 AM to 3 PM. Any questions or need anything?",
+       "modelKr": "안녕하세요, 담당 간호사 성제입니다. 오전 7시부터 오후 3시까지 환자분을 담당해요. 궁금한 점이나 필요한 거 있으세요?",
+       "mission": "**안녕하세요, 담당 간호사 성제입니다. 오전 7시부터 오후 3시까지 환자분을 담당해요. 궁금한 점이나 필요한 거 있으세요?**\n→ 이렇게 물어보세요.",
+       "keywords": [
+        [
+         "nurse"
+        ],
+        [
+         "taking care",
+         "take care",
+         "care"
+        ],
+        [
+         "questions"
+        ],
+        [
+         "anything",
+         "need anything"
+        ],
+        [
+         "3 PM",
+         "3pm"
+        ]
+       ],
+       "passAt": 0.85,
+       "srcIdx": 2
+      },
+      {
+       "model": "Hi, I'm Nurse Seongje. I'll be taking care of you from 3 PM to 11 PM. Any questions or need anything?",
+       "modelKr": "안녕하세요, 담당 간호사 성제입니다. 오후 3시부터 밤 11시까지 환자분을 담당해요. 궁금한 점이나 필요한 거 있으세요?",
+       "mission": "**안녕하세요, 담당 간호사 성제입니다. 오후 3시부터 밤 11시까지 환자분을 담당해요. 궁금한 점이나 필요한 거 있으세요?**\n→ 이렇게 물어보세요.",
+       "keywords": [
+        [
+         "nurse"
+        ],
+        [
+         "taking care",
+         "take care",
+         "care"
+        ],
+        [
+         "questions"
+        ],
+        [
+         "anything",
+         "need anything"
+        ],
+        [
+         "3 PM",
+         "3pm"
+        ]
+       ],
+       "passAt": 0.85,
+       "srcIdx": 3
+      },
+      {
+       "model": "Hi, I'm Nurse Seongje. I'll be taking care of you from 11 PM to 7 AM. Any questions or need anything?",
+       "modelKr": "안녕하세요, 담당 간호사 성제입니다. 밤 11시부터 오전 7시까지 환자분을 담당해요. 궁금한 점이나 필요한 거 있으세요?",
+       "mission": "**안녕하세요, 담당 간호사 성제입니다. 밤 11시부터 오전 7시까지 환자분을 담당해요. 궁금한 점이나 필요한 거 있으세요?**\n→ 이렇게 물어보세요.",
+       "keywords": [
+        [
+         "nurse"
+        ],
+        [
+         "taking care",
+         "take care",
+         "care"
+        ],
+        [
+         "questions"
+        ],
+        [
+         "anything",
+         "need anything"
+        ],
+        [
+         "11 PM",
+         "11pm"
+        ]
+       ],
+       "passAt": 0.85,
+       "srcIdx": 4
+      }
+     ]
     },
     {
      "no": 677,
@@ -23934,7 +24697,161 @@
      ],
      "passAt": 0.8,
      "model": "I just wanna confirm—you don't want [blood transfusion or pork], right?",
-     "modelKr": "종교적인 이유로 [수혈이나 돼지고기]를 거부하시는 거죠? (확인차 여쭤보는 표현)"
+     "modelKr": "종교적인 이유로 [수혈이나 돼지고기]를 거부하시는 거죠? (확인차 여쭤보는 표현)",
+     "variants": [
+      {
+       "model": "I just wanna confirm—you don't want a blood transfusion, right?",
+       "modelKr": "종교적인 이유로 수혈을 거부하시는 거죠?",
+       "mission": "**종교적인 이유로 수혈을 거부하시는 거죠?**\n→ 이렇게 물어보세요.",
+       "keywords": [
+        [
+         "confirm"
+        ],
+        [
+         "don't",
+         "do not",
+         "not"
+        ],
+        [
+         "want"
+        ],
+        [
+         "blood transfusion",
+         "transfusion",
+         "blood",
+         "pork"
+        ],
+        [
+         "blood transfusion",
+         "transfusion"
+        ]
+       ],
+       "passAt": 0.85,
+       "srcIdx": 0
+      },
+      {
+       "model": "I just wanna confirm—you don't want pork, right?",
+       "modelKr": "종교적인 이유로 돼지고기를 거부하시는 거죠?",
+       "mission": "**종교적인 이유로 돼지고기를 거부하시는 거죠?**\n→ 이렇게 물어보세요.",
+       "keywords": [
+        [
+         "confirm"
+        ],
+        [
+         "don't",
+         "do not",
+         "not"
+        ],
+        [
+         "want"
+        ],
+        [
+         "blood transfusion",
+         "transfusion",
+         "blood",
+         "pork"
+        ],
+        [
+         "pork"
+        ]
+       ],
+       "passAt": 0.85,
+       "srcIdx": 1
+      },
+      {
+       "model": "I just wanna confirm—you don't want a blood transfusion or pork, right?",
+       "modelKr": "종교적인 이유로 수혈이나 돼지고기를 거부하시는 거죠?",
+       "mission": "**종교적인 이유로 수혈이나 돼지고기를 거부하시는 거죠?**\n→ 이렇게 물어보세요.",
+       "keywords": [
+        [
+         "confirm"
+        ],
+        [
+         "don't",
+         "do not",
+         "not"
+        ],
+        [
+         "want"
+        ],
+        [
+         "blood transfusion",
+         "transfusion",
+         "blood",
+         "pork"
+        ],
+        [
+         "blood transfusion",
+         "transfusion"
+        ],
+        [
+         "pork"
+        ]
+       ],
+       "passAt": 0.85,
+       "srcIdx": 2
+      },
+      {
+       "model": "I just wanna confirm—you don't want blood products, right?",
+       "modelKr": "종교적인 이유로 혈액제제를 거부하시는 거죠?",
+       "mission": "**종교적인 이유로 혈액제제를 거부하시는 거죠?**\n→ 이렇게 물어보세요.",
+       "keywords": [
+        [
+         "confirm"
+        ],
+        [
+         "don't",
+         "do not",
+         "not"
+        ],
+        [
+         "want"
+        ],
+        [
+         "blood transfusion",
+         "transfusion",
+         "blood",
+         "pork"
+        ],
+        [
+         "blood products",
+         "blood product"
+        ]
+       ],
+       "passAt": 0.85,
+       "srcIdx": 3
+      },
+      {
+       "model": "I just wanna confirm—you don't want pork products, right?",
+       "modelKr": "종교적인 이유로 돼지고기 제품을 거부하시는 거죠?",
+       "mission": "**종교적인 이유로 돼지고기 제품을 거부하시는 거죠?**\n→ 이렇게 물어보세요.",
+       "keywords": [
+        [
+         "confirm"
+        ],
+        [
+         "don't",
+         "do not",
+         "not"
+        ],
+        [
+         "want"
+        ],
+        [
+         "blood transfusion",
+         "transfusion",
+         "blood",
+         "pork"
+        ],
+        [
+         "pork products",
+         "pork"
+        ]
+       ],
+       "passAt": 0.85,
+       "srcIdx": 4
+      }
+     ]
     },
     {
      "no": 694,
@@ -24382,7 +25299,174 @@
      ],
      "passAt": 0.7,
      "model": "Patient's [relation] wants to talk to you. I updated them, but they have more questions. Best to talk directly.",
-     "modelKr": "[관계] 보호자분이 의사 선생님과 직접 통화하시길 원하세요. 현재 상태는 전달드렸는데 질문이 더 있으시대요. 직접 얘기해 주시는 게 좋을 것 같아요."
+     "modelKr": "[관계] 보호자분이 의사 선생님과 직접 통화하시길 원하세요. 현재 상태는 전달드렸는데 질문이 더 있으시대요. 직접 얘기해 주시는 게 좋을 것 같아요.",
+     "variants": [
+      {
+       "model": "Patient's daughter wants to talk to you. I updated them, but they have more questions. Best to talk directly.",
+       "modelKr": "따님이 의사 선생님과 직접 통화하시길 원하세요. 현재 상태는 전달드렸는데 질문이 더 있으시대요. 직접 얘기해 주시는 게 좋을 것 같아요.",
+       "mission": "**따님이 의사 선생님과 직접 통화하시길 원하세요. 현재 상태는 전달드렸는데 질문이 더 있으시대요. 직접 얘기해 주시는 게 좋을 것 같아요.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "keywords": [
+        [
+         "wants",
+         "want"
+        ],
+        [
+         "talk to",
+         "talk",
+         "speak"
+        ],
+        [
+         "updated",
+         "update",
+         "told"
+        ],
+        [
+         "questions"
+        ],
+        [
+         "directly",
+         "direct"
+        ],
+        [
+         "daughter"
+        ]
+       ],
+       "passAt": 0.85,
+       "srcIdx": 0
+      },
+      {
+       "model": "Patient's son wants to talk to you. I updated them, but they have more questions. Best to talk directly.",
+       "modelKr": "아드님이 의사 선생님과 직접 통화하시길 원하세요. 현재 상태는 전달드렸는데 질문이 더 있으시대요. 직접 얘기해 주시는 게 좋을 것 같아요.",
+       "mission": "**아드님이 의사 선생님과 직접 통화하시길 원하세요. 현재 상태는 전달드렸는데 질문이 더 있으시대요. 직접 얘기해 주시는 게 좋을 것 같아요.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "keywords": [
+        [
+         "wants",
+         "want"
+        ],
+        [
+         "talk to",
+         "talk",
+         "speak"
+        ],
+        [
+         "updated",
+         "update",
+         "told"
+        ],
+        [
+         "questions"
+        ],
+        [
+         "directly",
+         "direct"
+        ],
+        [
+         "son"
+        ]
+       ],
+       "passAt": 0.85,
+       "srcIdx": 1
+      },
+      {
+       "model": "Patient's wife wants to talk to you. I updated them, but they have more questions. Best to talk directly.",
+       "modelKr": "아내분이 의사 선생님과 직접 통화하시길 원하세요. 현재 상태는 전달드렸는데 질문이 더 있으시대요. 직접 얘기해 주시는 게 좋을 것 같아요.",
+       "mission": "**아내분이 의사 선생님과 직접 통화하시길 원하세요. 현재 상태는 전달드렸는데 질문이 더 있으시대요. 직접 얘기해 주시는 게 좋을 것 같아요.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "keywords": [
+        [
+         "wants",
+         "want"
+        ],
+        [
+         "talk to",
+         "talk",
+         "speak"
+        ],
+        [
+         "updated",
+         "update",
+         "told"
+        ],
+        [
+         "questions"
+        ],
+        [
+         "directly",
+         "direct"
+        ],
+        [
+         "wife"
+        ]
+       ],
+       "passAt": 0.85,
+       "srcIdx": 2
+      },
+      {
+       "model": "Patient's husband wants to talk to you. I updated them, but they have more questions. Best to talk directly.",
+       "modelKr": "남편분이 의사 선생님과 직접 통화하시길 원하세요. 현재 상태는 전달드렸는데 질문이 더 있으시대요. 직접 얘기해 주시는 게 좋을 것 같아요.",
+       "mission": "**남편분이 의사 선생님과 직접 통화하시길 원하세요. 현재 상태는 전달드렸는데 질문이 더 있으시대요. 직접 얘기해 주시는 게 좋을 것 같아요.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "keywords": [
+        [
+         "wants",
+         "want"
+        ],
+        [
+         "talk to",
+         "talk",
+         "speak"
+        ],
+        [
+         "updated",
+         "update",
+         "told"
+        ],
+        [
+         "questions"
+        ],
+        [
+         "directly",
+         "direct"
+        ],
+        [
+         "husband"
+        ]
+       ],
+       "passAt": 0.85,
+       "srcIdx": 3
+      },
+      {
+       "model": "Patient's sister wants to talk to you. I updated them, but they have more questions. Best to talk directly.",
+       "modelKr": "자매분이 의사 선생님과 직접 통화하시길 원하세요. 현재 상태는 전달드렸는데 질문이 더 있으시대요. 직접 얘기해 주시는 게 좋을 것 같아요.",
+       "mission": "**자매분이 의사 선생님과 직접 통화하시길 원하세요. 현재 상태는 전달드렸는데 질문이 더 있으시대요. 직접 얘기해 주시는 게 좋을 것 같아요.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "keywords": [
+        [
+         "wants",
+         "want"
+        ],
+        [
+         "talk to",
+         "talk",
+         "speak"
+        ],
+        [
+         "updated",
+         "update",
+         "told"
+        ],
+        [
+         "questions"
+        ],
+        [
+         "directly",
+         "direct"
+        ],
+        [
+         "sister"
+        ]
+       ],
+       "passAt": 0.85,
+       "srcIdx": 4
+      }
+     ]
     },
     {
      "no": 708,
@@ -24424,7 +25508,209 @@
      ],
      "passAt": 0.7,
      "model": "Brain MRI ordered for [name]. He's NPO—earliest time you can take him?",
-     "modelKr": "영상의학과인데요, [환자 이름] brain MRI 오더가 있어요. 금식 중이라 바로 내려갈 수 있어요. 가장 빠른 시간이 언제예요?"
+     "modelKr": "영상의학과인데요, [환자 이름] brain MRI 오더가 있어요. 금식 중이라 바로 내려갈 수 있어요. 가장 빠른 시간이 언제예요?",
+     "variants": [
+      {
+       "model": "Brain MRI ordered for Mr. Kim. He's NPO—earliest time you can take him?",
+       "modelKr": "영상의학과인데요, Mr. Kim brain MRI 오더가 있어요. 금식 중이라 바로 내려갈 수 있어요. 가장 빠른 시간이 언제예요?",
+       "mission": "**영상의학과인데요, Mr. Kim brain MRI 오더가 있어요. 금식 중이라 바로 내려갈 수 있어요. 가장 빠른 시간이 언제예요?**\n→ 이렇게 물어보세요.",
+       "keywords": [
+        [
+         "brain MRI",
+         "brain",
+         "MRI"
+        ],
+        [
+         "ordered",
+         "order"
+        ],
+        [
+         "NPO",
+         "nothing by mouth",
+         "fasting"
+        ],
+        [
+         "earliest",
+         "earliest time",
+         "soonest"
+        ],
+        [
+         "take",
+         "take him",
+         "bring"
+        ],
+        [
+         "time",
+         "when"
+        ],
+        [
+         "Kim"
+        ]
+       ],
+       "passAt": 0.9,
+       "srcIdx": 0
+      },
+      {
+       "model": "Brain MRI ordered for Mr. Park. He's NPO—earliest time you can take him?",
+       "modelKr": "영상의학과인데요, Mr. Park brain MRI 오더가 있어요. 금식 중이라 바로 내려갈 수 있어요. 가장 빠른 시간이 언제예요?",
+       "mission": "**영상의학과인데요, Mr. Park brain MRI 오더가 있어요. 금식 중이라 바로 내려갈 수 있어요. 가장 빠른 시간이 언제예요?**\n→ 이렇게 물어보세요.",
+       "keywords": [
+        [
+         "brain MRI",
+         "brain",
+         "MRI"
+        ],
+        [
+         "ordered",
+         "order"
+        ],
+        [
+         "NPO",
+         "nothing by mouth",
+         "fasting"
+        ],
+        [
+         "earliest",
+         "earliest time",
+         "soonest"
+        ],
+        [
+         "take",
+         "take him",
+         "bring"
+        ],
+        [
+         "time",
+         "when"
+        ],
+        [
+         "Park"
+        ]
+       ],
+       "passAt": 0.9,
+       "srcIdx": 1
+      },
+      {
+       "model": "Brain MRI ordered for Mr. Lee. He's NPO—earliest time you can take him?",
+       "modelKr": "영상의학과인데요, Mr. Lee brain MRI 오더가 있어요. 금식 중이라 바로 내려갈 수 있어요. 가장 빠른 시간이 언제예요?",
+       "mission": "**영상의학과인데요, Mr. Lee brain MRI 오더가 있어요. 금식 중이라 바로 내려갈 수 있어요. 가장 빠른 시간이 언제예요?**\n→ 이렇게 물어보세요.",
+       "keywords": [
+        [
+         "brain MRI",
+         "brain",
+         "MRI"
+        ],
+        [
+         "ordered",
+         "order"
+        ],
+        [
+         "NPO",
+         "nothing by mouth",
+         "fasting"
+        ],
+        [
+         "earliest",
+         "earliest time",
+         "soonest"
+        ],
+        [
+         "take",
+         "take him",
+         "bring"
+        ],
+        [
+         "time",
+         "when"
+        ],
+        [
+         "Lee"
+        ]
+       ],
+       "passAt": 0.9,
+       "srcIdx": 2
+      },
+      {
+       "model": "Brain MRI ordered for Mr. Choi. He's NPO—earliest time you can take him?",
+       "modelKr": "영상의학과인데요, Mr. Choi brain MRI 오더가 있어요. 금식 중이라 바로 내려갈 수 있어요. 가장 빠른 시간이 언제예요?",
+       "mission": "**영상의학과인데요, Mr. Choi brain MRI 오더가 있어요. 금식 중이라 바로 내려갈 수 있어요. 가장 빠른 시간이 언제예요?**\n→ 이렇게 물어보세요.",
+       "keywords": [
+        [
+         "brain MRI",
+         "brain",
+         "MRI"
+        ],
+        [
+         "ordered",
+         "order"
+        ],
+        [
+         "NPO",
+         "nothing by mouth",
+         "fasting"
+        ],
+        [
+         "earliest",
+         "earliest time",
+         "soonest"
+        ],
+        [
+         "take",
+         "take him",
+         "bring"
+        ],
+        [
+         "time",
+         "when"
+        ],
+        [
+         "Choi"
+        ]
+       ],
+       "passAt": 0.9,
+       "srcIdx": 3
+      },
+      {
+       "model": "Brain MRI ordered for Mr. Brown. He's NPO—earliest time you can take him?",
+       "modelKr": "영상의학과인데요, Mr. Brown brain MRI 오더가 있어요. 금식 중이라 바로 내려갈 수 있어요. 가장 빠른 시간이 언제예요?",
+       "mission": "**영상의학과인데요, Mr. Brown brain MRI 오더가 있어요. 금식 중이라 바로 내려갈 수 있어요. 가장 빠른 시간이 언제예요?**\n→ 이렇게 물어보세요.",
+       "keywords": [
+        [
+         "brain MRI",
+         "brain",
+         "MRI"
+        ],
+        [
+         "ordered",
+         "order"
+        ],
+        [
+         "NPO",
+         "nothing by mouth",
+         "fasting"
+        ],
+        [
+         "earliest",
+         "earliest time",
+         "soonest"
+        ],
+        [
+         "take",
+         "take him",
+         "bring"
+        ],
+        [
+         "time",
+         "when"
+        ],
+        [
+         "Brown"
+        ]
+       ],
+       "passAt": 0.9,
+       "srcIdx": 4
+      }
+     ]
     },
     {
      "no": 709,
@@ -24452,7 +25738,145 @@
      ],
      "passAt": 0.8,
      "model": "[lab] is ordered but not done yet—we'll follow up.",
-     "modelKr": "[검사] 처방은 났지만 아직 시행 안 됐으니 확인이 필요해요."
+     "modelKr": "[검사] 처방은 났지만 아직 시행 안 됐으니 확인이 필요해요.",
+     "variants": [
+      {
+       "model": "A CBC is ordered but not done yet—we'll follow up.",
+       "modelKr": "CBC 처방은 났지만 아직 시행 안 됐으니 확인이 필요해요.",
+       "mission": "**CBC 처방은 났지만 아직 시행 안 됐으니 확인이 필요해요.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "keywords": [
+        [
+         "ordered",
+         "order"
+        ],
+        [
+         "not done yet",
+         "not",
+         "done",
+         "yet"
+        ],
+        [
+         "follow up",
+         "follow"
+        ],
+        [
+         "CBC",
+         "complete blood count"
+        ]
+       ],
+       "passAt": 0.8,
+       "srcIdx": 0
+      },
+      {
+       "model": "A BMP is ordered but not done yet—we'll follow up.",
+       "modelKr": "BMP 처방은 났지만 아직 시행 안 됐으니 확인이 필요해요.",
+       "mission": "**BMP 처방은 났지만 아직 시행 안 됐으니 확인이 필요해요.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "keywords": [
+        [
+         "ordered",
+         "order"
+        ],
+        [
+         "not done yet",
+         "not",
+         "done",
+         "yet"
+        ],
+        [
+         "follow up",
+         "follow"
+        ],
+        [
+         "BMP",
+         "basic metabolic panel"
+        ]
+       ],
+       "passAt": 0.8,
+       "srcIdx": 1
+      },
+      {
+       "model": "A blood culture is ordered but not done yet—we'll follow up.",
+       "modelKr": "혈액배양 검사 처방은 났지만 아직 시행 안 됐으니 확인이 필요해요.",
+       "mission": "**혈액배양 검사 처방은 났지만 아직 시행 안 됐으니 확인이 필요해요.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "keywords": [
+        [
+         "ordered",
+         "order"
+        ],
+        [
+         "not done yet",
+         "not",
+         "done",
+         "yet"
+        ],
+        [
+         "follow up",
+         "follow"
+        ],
+        [
+         "blood culture",
+         "blood cultures"
+        ]
+       ],
+       "passAt": 0.8,
+       "srcIdx": 2
+      },
+      {
+       "model": "A chest X-ray is ordered but not done yet—we'll follow up.",
+       "modelKr": "흉부 X선 검사 처방은 났지만 아직 시행 안 됐으니 확인이 필요해요.",
+       "mission": "**흉부 X선 검사 처방은 났지만 아직 시행 안 됐으니 확인이 필요해요.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "keywords": [
+        [
+         "ordered",
+         "order"
+        ],
+        [
+         "not done yet",
+         "not",
+         "done",
+         "yet"
+        ],
+        [
+         "follow up",
+         "follow"
+        ],
+        [
+         "chest X-ray",
+         "xray",
+         "chest xray"
+        ]
+       ],
+       "passAt": 0.8,
+       "srcIdx": 3
+      },
+      {
+       "model": "A CT scan is ordered but not done yet—we'll follow up.",
+       "modelKr": "CT 검사 처방은 났지만 아직 시행 안 됐으니 확인이 필요해요.",
+       "mission": "**CT 검사 처방은 났지만 아직 시행 안 됐으니 확인이 필요해요.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "keywords": [
+        [
+         "ordered",
+         "order"
+        ],
+        [
+         "not done yet",
+         "not",
+         "done",
+         "yet"
+        ],
+        [
+         "follow up",
+         "follow"
+        ],
+        [
+         "CT scan",
+         "CT"
+        ]
+       ],
+       "passAt": 0.8,
+       "srcIdx": 4
+      }
+     ]
     },
     {
      "no": 710,
@@ -25538,7 +26962,151 @@
      ],
      "passAt": 0.7,
      "model": "Do we have any extra [약 이름]? Where can I get some?",
-     "modelKr": "(동료 간호사에게) [약 이름] 여분 있나요? 없는데 어디서 받아올 수 있나요?"
+     "modelKr": "(동료 간호사에게) [약 이름] 여분 있나요? 없는데 어디서 받아올 수 있나요?",
+     "variants": [
+      {
+       "model": "Do we have any extra Tylenol? Where can I get some?",
+       "modelKr": "타이레놀 여분 있나요? 없는데 어디서 받아올 수 있나요?",
+       "mission": "**타이레놀 여분 있나요? 없는데 어디서 받아올 수 있나요?**\n→ 이렇게 물어보세요.",
+       "keywords": [
+        [
+         "extra"
+        ],
+        [
+         "where"
+        ],
+        [
+         "get",
+         "get some",
+         "find",
+         "borrow"
+        ],
+        [
+         "have",
+         "do we have"
+        ],
+        [
+         "Tylenol",
+         "acetaminophen"
+        ]
+       ],
+       "passAt": 0.85,
+       "srcIdx": 0
+      },
+      {
+       "model": "Do we have any extra Zofran? Where can I get some?",
+       "modelKr": "조프란 여분 있나요? 없는데 어디서 받아올 수 있나요?",
+       "mission": "**조프란 여분 있나요? 없는데 어디서 받아올 수 있나요?**\n→ 이렇게 물어보세요.",
+       "keywords": [
+        [
+         "extra"
+        ],
+        [
+         "where"
+        ],
+        [
+         "get",
+         "get some",
+         "find",
+         "borrow"
+        ],
+        [
+         "have",
+         "do we have"
+        ],
+        [
+         "Zofran",
+         "ondansetron"
+        ]
+       ],
+       "passAt": 0.85,
+       "srcIdx": 1
+      },
+      {
+       "model": "Do we have any extra heparin? Where can I get some?",
+       "modelKr": "헤파린 여분 있나요? 없는데 어디서 받아올 수 있나요?",
+       "mission": "**헤파린 여분 있나요? 없는데 어디서 받아올 수 있나요?**\n→ 이렇게 물어보세요.",
+       "keywords": [
+        [
+         "extra"
+        ],
+        [
+         "where"
+        ],
+        [
+         "get",
+         "get some",
+         "find",
+         "borrow"
+        ],
+        [
+         "have",
+         "do we have"
+        ],
+        [
+         "heparin"
+        ]
+       ],
+       "passAt": 0.85,
+       "srcIdx": 2
+      },
+      {
+       "model": "Do we have any extra insulin? Where can I get some?",
+       "modelKr": "인슐린 여분 있나요? 없는데 어디서 받아올 수 있나요?",
+       "mission": "**인슐린 여분 있나요? 없는데 어디서 받아올 수 있나요?**\n→ 이렇게 물어보세요.",
+       "keywords": [
+        [
+         "extra"
+        ],
+        [
+         "where"
+        ],
+        [
+         "get",
+         "get some",
+         "find",
+         "borrow"
+        ],
+        [
+         "have",
+         "do we have"
+        ],
+        [
+         "insulin"
+        ]
+       ],
+       "passAt": 0.85,
+       "srcIdx": 3
+      },
+      {
+       "model": "Do we have any extra fentanyl? Where can I get some?",
+       "modelKr": "펜타닐 여분 있나요? 없는데 어디서 받아올 수 있나요?",
+       "mission": "**펜타닐 여분 있나요? 없는데 어디서 받아올 수 있나요?**\n→ 이렇게 물어보세요.",
+       "keywords": [
+        [
+         "extra"
+        ],
+        [
+         "where"
+        ],
+        [
+         "get",
+         "get some",
+         "find",
+         "borrow"
+        ],
+        [
+         "have",
+         "do we have"
+        ],
+        [
+         "fentanyl"
+        ]
+       ],
+       "passAt": 0.85,
+       "srcIdx": 4
+      }
+     ]
     },
     {
      "no": 742,
@@ -26120,7 +27688,149 @@
      ],
      "passAt": 0.7,
      "model": "Let me give you your meds. This is [약 이름], and it helps with [효과].",
-     "modelKr": "환자분 약 드릴게요. 이 약은 [약 이름]이고, [효과]에 좋은 약이에요."
+     "modelKr": "환자분 약 드릴게요. 이 약은 [약 이름]이고, [효과]에 좋은 약이에요.",
+     "variants": [
+      {
+       "model": "Let me give you your meds. This is Tylenol, and it helps with pain and fever.",
+       "modelKr": "환자분 약 드릴게요. 이 약은 타이레놀이고, 통증과 열에 좋은 약이에요.",
+       "mission": "**환자분 약 드릴게요. 이 약은 타이레놀이고, 통증과 열에 좋은 약이에요.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "keywords": [
+        [
+         "give"
+        ],
+        [
+         "meds",
+         "medication",
+         "medicine"
+        ],
+        [
+         "helps",
+         "help"
+        ],
+        [
+         "Tylenol",
+         "acetaminophen"
+        ],
+        [
+         "pain"
+        ]
+       ],
+       "passAt": 0.85,
+       "srcIdx": 0
+      },
+      {
+       "model": "Let me give you your meds. This is Zofran, and it helps with nausea.",
+       "modelKr": "환자분 약 드릴게요. 이 약은 조프란이고, 메스꺼움에 좋은 약이에요.",
+       "mission": "**환자분 약 드릴게요. 이 약은 조프란이고, 메스꺼움에 좋은 약이에요.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "keywords": [
+        [
+         "give"
+        ],
+        [
+         "meds",
+         "medication",
+         "medicine"
+        ],
+        [
+         "helps",
+         "help"
+        ],
+        [
+         "Zofran",
+         "ondansetron"
+        ],
+        [
+         "nausea"
+        ]
+       ],
+       "passAt": 0.85,
+       "srcIdx": 1
+      },
+      {
+       "model": "Let me give you your meds. This is Lasix, and it helps with swelling.",
+       "modelKr": "환자분 약 드릴게요. 이 약은 라식스이고, 부종에 좋은 약이에요.",
+       "mission": "**환자분 약 드릴게요. 이 약은 라식스이고, 부종에 좋은 약이에요.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "keywords": [
+        [
+         "give"
+        ],
+        [
+         "meds",
+         "medication",
+         "medicine"
+        ],
+        [
+         "helps",
+         "help"
+        ],
+        [
+         "Lasix",
+         "furosemide"
+        ],
+        [
+         "swelling",
+         "fluid"
+        ]
+       ],
+       "passAt": 0.85,
+       "srcIdx": 2
+      },
+      {
+       "model": "Let me give you your meds. This is metoprolol, and it helps with your blood pressure.",
+       "modelKr": "환자분 약 드릴게요. 이 약은 메토프롤롤이고, 혈압에 좋은 약이에요.",
+       "mission": "**환자분 약 드릴게요. 이 약은 메토프롤롤이고, 혈압에 좋은 약이에요.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "keywords": [
+        [
+         "give"
+        ],
+        [
+         "meds",
+         "medication",
+         "medicine"
+        ],
+        [
+         "helps",
+         "help"
+        ],
+        [
+         "metoprolol"
+        ],
+        [
+         "blood pressure"
+        ]
+       ],
+       "passAt": 0.85,
+       "srcIdx": 3
+      },
+      {
+       "model": "Let me give you your meds. This is Lovenox, and it helps prevent blood clots.",
+       "modelKr": "환자분 약 드릴게요. 이 약은 러브녹스이고, 혈전을 예방하는 약이에요.",
+       "mission": "**환자분 약 드릴게요. 이 약은 러브녹스이고, 혈전을 예방하는 약이에요.**\n→ 이 뜻을 영어로 말해 보세요.",
+       "keywords": [
+        [
+         "give"
+        ],
+        [
+         "meds",
+         "medication",
+         "medicine"
+        ],
+        [
+         "helps",
+         "help"
+        ],
+        [
+         "Lovenox",
+         "enoxaparin"
+        ],
+        [
+         "clot"
+        ]
+       ],
+       "passAt": 0.85,
+       "srcIdx": 4
+      }
+     ]
     },
     {
      "no": 756,
@@ -26281,17 +27991,176 @@
        "too"
       ],
       [
-       "medication",
-       "medications",
-       "meds"
+       "for my"
       ],
       [
-       "condition"
+       "can i"
       ]
      ],
      "passAt": 0.7,
      "model": "I take [medication A] for my [condition]. Can I also take [medication B]?",
-     "modelKr": "저는 [지병] 때문에 [A약]을 정기적으로 먹고 있는데, [B약]을 같이 먹어도 되나요?"
+     "modelKr": "저는 [지병] 때문에 [A약]을 정기적으로 먹고 있는데, [B약]을 같이 먹어도 되나요?",
+     "variants": [
+      {
+       "model": "I take lisinopril for my high blood pressure. Can I also take ibuprofen?",
+       "modelKr": "저는 고혈압 때문에 리시노프릴을 정기적으로 먹고 있는데, 이부프로펜을 같이 먹어도 되나요?",
+       "mission": "**저는 고혈압 때문에 리시노프릴을 정기적으로 먹고 있는데, 이부프로펜을 같이 먹어도 되나요?**\n→ 이렇게 물어보세요.",
+       "keywords": [
+        [
+         "take"
+        ],
+        [
+         "also",
+         "too"
+        ],
+        [
+         "for my"
+        ],
+        [
+         "can i"
+        ],
+        [
+         "lisinopril"
+        ],
+        [
+         "blood pressure",
+         "hypertension"
+        ],
+        [
+         "ibuprofen"
+        ]
+       ],
+       "passAt": 0.9,
+       "srcIdx": 0
+      },
+      {
+       "model": "I take warfarin for my atrial fibrillation. Can I also take aspirin?",
+       "modelKr": "저는 심방세동 때문에 와파린을 정기적으로 먹고 있는데, 아스피린을 같이 먹어도 되나요?",
+       "mission": "**저는 심방세동 때문에 와파린을 정기적으로 먹고 있는데, 아스피린을 같이 먹어도 되나요?**\n→ 이렇게 물어보세요.",
+       "keywords": [
+        [
+         "take"
+        ],
+        [
+         "also",
+         "too"
+        ],
+        [
+         "for my"
+        ],
+        [
+         "can i"
+        ],
+        [
+         "warfarin"
+        ],
+        [
+         "atrial fibrillation",
+         "a fib",
+         "afib"
+        ],
+        [
+         "aspirin"
+        ]
+       ],
+       "passAt": 0.9,
+       "srcIdx": 1
+      },
+      {
+       "model": "I take metformin for my diabetes. Can I also take Tylenol?",
+       "modelKr": "저는 당뇨 때문에 메트포르민을 정기적으로 먹고 있는데, 타이레놀을 같이 먹어도 되나요?",
+       "mission": "**저는 당뇨 때문에 메트포르민을 정기적으로 먹고 있는데, 타이레놀을 같이 먹어도 되나요?**\n→ 이렇게 물어보세요.",
+       "keywords": [
+        [
+         "take"
+        ],
+        [
+         "also",
+         "too"
+        ],
+        [
+         "for my"
+        ],
+        [
+         "can i"
+        ],
+        [
+         "metformin"
+        ],
+        [
+         "diabetes"
+        ],
+        [
+         "Tylenol",
+         "acetaminophen"
+        ]
+       ],
+       "passAt": 0.9,
+       "srcIdx": 2
+      },
+      {
+       "model": "I take levothyroxine for my thyroid. Can I also take omeprazole?",
+       "modelKr": "저는 갑상선 질환 때문에 레보티록신을 정기적으로 먹고 있는데, 오메프라졸을 같이 먹어도 되나요?",
+       "mission": "**저는 갑상선 질환 때문에 레보티록신을 정기적으로 먹고 있는데, 오메프라졸을 같이 먹어도 되나요?**\n→ 이렇게 물어보세요.",
+       "keywords": [
+        [
+         "take"
+        ],
+        [
+         "also",
+         "too"
+        ],
+        [
+         "for my"
+        ],
+        [
+         "can i"
+        ],
+        [
+         "levothyroxine"
+        ],
+        [
+         "thyroid"
+        ],
+        [
+         "omeprazole"
+        ]
+       ],
+       "passAt": 0.9,
+       "srcIdx": 3
+      },
+      {
+       "model": "I take atorvastatin for my high cholesterol. Can I also take fish oil?",
+       "modelKr": "저는 고지혈증 때문에 아토르바스타틴을 정기적으로 먹고 있는데, 피시 오일을 같이 먹어도 되나요?",
+       "mission": "**저는 고지혈증 때문에 아토르바스타틴을 정기적으로 먹고 있는데, 피시 오일을 같이 먹어도 되나요?**\n→ 이렇게 물어보세요.",
+       "keywords": [
+        [
+         "take"
+        ],
+        [
+         "also",
+         "too"
+        ],
+        [
+         "for my"
+        ],
+        [
+         "can i"
+        ],
+        [
+         "atorvastatin"
+        ],
+        [
+         "cholesterol"
+        ],
+        [
+         "fish oil"
+        ]
+       ],
+       "passAt": 0.9,
+       "srcIdx": 4
+      }
+     ]
     },
     {
      "no": 761,
