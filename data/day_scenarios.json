@@ -2429,29 +2429,38 @@
       "en": "I'll walk you through every step.",
       "kr": "모든 단계를 하나하나 짚어줄게요."
      },
-     "mission": "상황: 프리셉터 선생님이 가르치는 방식과 내가 효과적으로 배우는 방식이 잘 안 맞을 때\n**제가 잘못하면 언제든지 끼어들어 주세요.**\n→ 이 뜻을 영어로 말해 보세요.",
+     "mission": "상황: 프리셉터 선생님이 가르치는 방식과 내가 효과적으로 배우는 방식이 잘 안 맞을 때\n**제가 잘못하면 언제든지 말씀 끊고 알려 주세요.**\n→ 이 뜻을 영어로 말해 보세요.",
      "tip": "",
      "keywords": [
       [
-       "jump in",
-       "jump",
-       "step in",
        "interrupt",
+       "interrupt me",
+       "stop me",
+       "cut me off",
+       "step in",
+       "jump in",
        "chime in"
       ],
       [
+       "feel free",
+       "please",
+       "go ahead",
+       "don't hesitate",
        "anytime",
        "any time",
        "whenever"
       ],
       [
        "wrong",
-       "mess up"
+       "mess up",
+       "messing up",
+       "incorrect",
+       "mistake"
       ]
      ],
      "passAt": 0.7,
-     "model": "But please jump in anytime if I'm doing it wrong.",
-     "modelKr": "제가 잘못하면 언제든지 끼어들어 주세요."
+     "model": "But feel free to interrupt me if I'm doing it wrong.",
+     "modelKr": "제가 잘못하면 언제든지 말씀 끊고 알려 주세요."
     },
     {
      "no": 63,
@@ -10459,26 +10468,30 @@
       "en": "Do I take these all together?",
       "kr": "이거 한꺼번에 다 먹는 건가요?"
      },
-     "mission": "**알약 한번에 다 드시나요, 한 개씩 드시나요?**\n→ 이렇게 물어보세요.",
+     "mission": "**약을 한꺼번에 드세요, 아니면 한 알씩 드세요?**\n→ 이렇게 물어보세요.",
      "tip": "",
      "keywords": [
       [
-       "take"
+       "take",
+       "taking"
       ],
       [
-       "pills"
+       "pills",
+       "pill"
       ],
       [
        "all at once",
        "at once"
       ],
       [
+       "one at a time",
+       "at a time",
        "one by one"
       ]
      ],
      "passAt": 0.7,
-     "model": "Do you take your pills all at once or one by one?",
-     "modelKr": "알약 한번에 다 드시나요, 한 개씩 드시나요?"
+     "model": "Do you take your pills all at once or one at a time?",
+     "modelKr": "약을 한꺼번에 드세요, 아니면 한 알씩 드세요?"
     },
     {
      "no": 312,
@@ -15218,17 +15231,21 @@
       "en": "And you are?",
       "kr": "실례지만 누구신가요?"
      },
-     "mission": "**Dr. X, 안녕하세요. 간호사로 여기 막 시작했습니다, 성제입니다. 만나서 반갑습니다.**\n→ 이 뜻을 영어로 말해 보세요.",
+     "mission": "**안녕하세요, X 선생님. 여기 새로 온 간호사 성제입니다. 반갑습니다.**\n→ 이 뜻을 영어로 말해 보세요.",
      "tip": "Hi 나 Hey 는 격식 없는 사이일 때 씁니다. 특히, Hey 는 거의 친구 수준으로 가까워졌을 때만.",
      "keywords": [
       [
-       "Seongje"
-      ],
-      [
+       "just started",
+       "started",
+       "start",
+       "new here",
        "new"
       ],
       [
        "nurse"
+      ],
+      [
+       "Seongje"
       ],
       [
        "nice to meet",
@@ -15237,8 +15254,8 @@
       ]
      ],
      "passAt": 0.7,
-     "model": "Hi, Dr. X. I'm Seongje, a new nurse here. Nice to meet you.",
-     "modelKr": "Dr. X, 안녕하세요. 간호사로 여기 막 시작했습니다, 성제입니다. 만나서 반갑습니다."
+     "model": "Hi, Dr. X. I just started here as a nurse—I'm Seongje. Nice to meet you.",
+     "modelKr": "안녕하세요, X 선생님. 여기 새로 온 간호사 성제입니다. 반갑습니다."
     },
     {
      "no": 461,
@@ -15419,23 +15436,27 @@
       "en": "What does she need?",
       "kr": "환자분 뭐 필요하세요?"
      },
-     "mission": "**환자 진통제 오더 넣어주시겠어요?**\n→ 이렇게 물어보세요.",
+     "mission": "**진통제 오더 좀 내주실 수 있을까요?**\n→ 이렇게 물어보세요.",
      "tip": "",
      "keywords": [
       [
+       "putting in an order",
+       "putting in",
        "put in an order",
        "put in",
+       "putting",
        "order"
       ],
       [
        "pain meds",
        "pain medication",
-       "pain med"
+       "pain med",
+       "pain medicine"
       ]
      ],
      "passAt": 0.7,
-     "model": "Can you put in an order for her pain meds?",
-     "modelKr": "환자 진통제 오더 넣어주시겠어요?"
+     "model": "Mind putting in an order for her pain meds?",
+     "modelKr": "진통제 오더 좀 내주실 수 있을까요?"
     },
     {
      "no": 466,
@@ -15443,13 +15464,14 @@
       "en": "Anything else for her discharge plan?",
       "kr": "퇴원 계획에 더 필요한 게 있나요?"
      },
-     "mission": "**환자 물리치료 오더 넣어주시겠어요?**\n→ 이렇게 물어보세요.",
+     "mission": "**물리치료(PT) 오더 좀 내주실 수 있을까요?**\n→ 이렇게 물어보세요.",
      "tip": "\"I need ____.\" 는 정말 응급상황이 아닌 이상 굉장히 무례한 요구방식입니다. 위의 표현들이 예의바르게 물어보는 표현이며, 친해지면 Can you 로 캐주얼하게 바꿀 수도 있습니다.",
      "keywords": [
       [
+       "order",
        "put in an order",
-       "put in",
-       "order"
+       "putting in an order",
+       "put in"
       ],
       [
        "physical therapy",
@@ -15458,8 +15480,8 @@
       ]
      ],
      "passAt": 0.7,
-     "model": "Can you put in an order for her physical therapy?",
-     "modelKr": "환자 물리치료 오더 넣어주시겠어요?"
+     "model": "Can you order physical therapy for her?",
+     "modelKr": "물리치료(PT) 오더 좀 내주실 수 있을까요?"
     },
     {
      "no": 467,
